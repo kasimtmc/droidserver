@@ -1,0 +1,31 @@
+# Web sitesi: https://plyground.org/droidserver/ — python3 site/build.py ile üretilir, site/dist/droidserver/ yayınlanır.
+name: Website
+
+on:
+  push:
+    branches: [master]
+    paths: ['site/**', 'PRIVACY*.md', 'TERMS*.md', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 site/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site/dist/droidserver }
+      - id: deployment
+        uses: actions/deploy-pages@v5
