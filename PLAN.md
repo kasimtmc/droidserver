@@ -1810,10 +1810,34 @@ platformuna genişler.
   etkiliyor? Cihazda ölçülmeli.
 - Bileşenler (`ComponentConfig`) de aynı tanıma taşınacak mı, yoksa yalnızca uygulamalar mı?
 
+**Geriye uyumluluk güvenceleri (kullanıcı kararı, 10 Aralık 2026): bugünkü işlevlerde bozulma ve eksilme olmayacak**
+- Var olan uygulama tanımları değişmeden çalışır: `port` HTTP portu olarak okunur. `PORT`, `/apps/<ad>`, HTTP sağlık
+  denetimi ve yeniden başlatma politikası aynı kalır. HTTP trafiği ve `AppProxy` değişmez; TCP/UDP ayrı dinleyicilerle
+  çalışır. Yeni alanların hepsi isteğe bağlıdır.
+- Yeni alanlar kullanılmadığında deploy sonucu (süreç tanımları, ortam değişkenleri, yollar) bugünküyle birebir aynıdır;
+  bunu gösteren bir test yazılır.
+- Dönüştürücü, eski sürümlerden alınmış gerçek konfigürasyon örnekleriyle test edilir.
+- Doğrulama sıkılaşınca var olan konfigürasyonlar reddedilmez: bugün deploy edilebilen bir konfigürasyondaki port
+  çakışması hata değil uyarı olur. Yalnızca yeni eklenen portlarda hata verilir.
+- Kaynak ipuçları (`nice`, `setrlimit`) yalnızca tanımda verilmişse uygulanır; verilmemişse süreç bugünkü yoldan
+  başlar. Bileşenler (Postgres, Redis ...) bu değişiklikten etkilenmez.
+- `PortMapper`'a UDP eklenirken bugünkü TCP yönlendirmesinin aynı kaldığı testle gösterilir.
+- Şema sürümü arttığı için eski uygulama sürümü, yeni konfigürasyonu, yedeği ve canlı kopyayı okuyamayabilir. Bu durum
+  sürüm notlarında ve belgelerde açıkça yazılır.
+- Ağır bir servis (örn. Minecraft) açılınca Android'in alt süreç sınırı ve bellek baskısı diğer süreçleri (Postgres) ve
+  uygulamayı etkileyebilir. Servis eklenirken arayüz bu riski gösterir. Servis açılmadıkça bugünkü durum değişmez.
+- Play: indirilen ikililer Play'de zaten çalıştırılmıyor (Faz 19), dolayısıyla Bedrock sunucusu Play'de yok. Oyun
+  sunucusu çalıştırmanın ön plan servisinin `specialUse` gerekçesine ve Play incelemesine etkisi geliştirmeden önce gözden
+  geçirilir.
+
 **Kabul**
 - `:core:test`: dönüştürücü, port çakışması doğrulaması, TCP ve UDP aktarma (yerel yankı sunucusuyla), güvenlik
   duvarının engellemesi, UDP oturumunun düşmesi, başlat/durdur/yeniden başlat uçları.
+- Her adımda bugünkü testlerin tamamı yeşil (`:core:test`, `:app:testDebugUnitTest`, `:app:lintDebug`). Yukarıdaki
+  güvencelerin testleri (deploy sonucunun aynı kalması, eski konfigürasyon örnekleri, TCP port yönlendirmesi) geçer.
 - Cihaz testi: Minecraft Java sunucusuna yerel ağdan ve doğrudan erişimle bağlanma; telefonda 24 saat çalışma.
+- Cihazda regresyon turu (GitHub ve Play sürümünde): var olan uygulamalar, bileşenler (Postgres, Redis, cloudflared),
+  MQTT, doğrudan erişim ve tünel bugünkü gibi çalışır.
 
 ## Faz 23 — Test geri bildirimi: mağaza kaydı, paylaşım, geri bildirim, topluluk
 
