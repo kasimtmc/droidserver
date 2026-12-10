@@ -1675,8 +1675,8 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
 
 ### Ara tur — yarım kalanlar (Faz 23'ten önce)
 - [x] **Play satın alma akışının cihazda denenmesi** (kapalı test hesabıyla). Faz 24 buna dayanıyor.
-  *Durum (10 Aralık 2026):* kullanıcı satın almayı denedi, çalışıyor. Geri yükleme ve iade için ayrıca sonuç
-  bildirilmedi.
+  *Durum (10 Aralık 2026):* kullanıcı satın almayı ve geri yüklemeyi denedi, ikisi de çalışıyor. İade için
+  sonuç bildirilmedi.
 - [ ] Faz 20.4 cihaz testi: gerçek botla Telegram bağlama, giriş, otomasyondan mesaj; GitHub ve Play sürümünde.
 - [ ] Faz 17: 24 saatlik kesintisiz çalışma ölçümü (pil, bellek, servisin yeniden başlatılması).
 - [ ] Cihaz testlerinde not edilen düzeltmeler (bellekteki liste), örn. MQTT ekranının Wi-Fi yerine mobil veri adresini
