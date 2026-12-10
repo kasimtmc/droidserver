@@ -57,6 +57,16 @@ onay kutuları güncel.
 | 17 | Sağlamlaştırma ve yayın, panel eşitleme, güvenli bağlantılar, ev otomasyonu, geliştirici ve veri araçları, iletişim kanalları, yaygınlaştırma | 16 | XXL |
 | 18 | Çevrimdışı istemci eşitleme, kopyalarla ölçek, konum ve takvim, medya, sayfa ve pano yapıcı, eklenti paketleri, yerel YZ, ödemeler | 17 | XXL |
 | 19 | Play Store sürümü: iki yapı türü, bileşenler Play modülü olarak, SMS yolları, politika uyumu, mağaza ve yükleme | 18 | XL |
+| 20 | Telegram kanalı: hesap bağlama, Telegram ile giriş, script ve otomasyondan mesaj | 19 | M |
+| 21 | Ortak medya kitaplığı ve müzik sunucusu (Subsonic API) | 24 | XL |
+| 22 | Ortak servis tanımı (portlar, birimler, yaşam döngüsü) ve TCP/UDP desteği | 24 | XL |
+| 23 | Test geri bildirimi: mağaza kaydı, yeni ekran görüntüleri, paylaş, geri bildirim, Discussions | — | M |
+| 24 | Lisans modeli: Play'de deneme sonu salt okunur, otomatik başlatma kapalı | 23 | M |
+| 25 | Video hizmeti: klasör yayını, hazır HLS, altyazı, kalınan yer | 21 | L |
+| 26 | İsteğe bağlı container arka ucu (Runner içinde) | 22, 27 | XL |
+| 27 | DroidServer Runner eklentisi: SMS ve container, iki sürüm aynı | 23 | L |
+
+Faz 21–27'nin sırası "Faz 21–27 sırası" bölümündedir: Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26.
 
 Faz 2 ve Faz 3 birbirinden bağımsızdır; Faz 1'den sonra paralel yürüyebilir.
 
@@ -1653,6 +1663,24 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
 
 - **Kullanıcı kararı (10 Aralık 2026):** Faz 23 (mağaza kaydı, paylaşım, geri bildirim, topluluk), container (Faz 26) ve
   Runner (Faz 27) işlerine başlamadan önce yapılır.
+- **Sıra (kullanıcı onayı, 10 Aralık 2026): Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26**
+  - **Ara tur:** önceki fazlardan yarım kalanlar (aşağıda).
+  - **23:** kod gerektirmiyor ve en hızlı geri dönüşü olan iş. Faz 27'nin denemeleri (27.0) bu sırada yapılır.
+  - **24:** salt okunur kip, yönetim yazma uçlarının listesine dayanıyor. 21, 22 ve 25 yeni uçlar ekleyeceği için
+    liste ve onu koruyan test önce hazır olur.
+  - **22:** container (26) bunun üstüne kurulur. Birimler müzik ve videonun klasör bağlamasında kullanılır.
+  - **21 → 25:** ortak medya kitaplığı katmanı (klasör seçimi, izin, tarama, belirteçli erişim) Faz 21'de bir kez
+    yazılır, video doğrudan kullanır.
+  - **27 → 26:** container Runner'da çalışacağı için önce eklentinin protokolü ve SMS kısmı oturur.
+
+### Ara tur — yarım kalanlar (Faz 23'ten önce)
+- [ ] **Play satın alma akışının cihazda denenmesi:** satın alma, geri yükleme, iade (kapalı test hesabıyla). Faz 24
+  buna dayanıyor.
+- [ ] Faz 20.4 cihaz testi: gerçek botla Telegram bağlama, giriş, otomasyondan mesaj; GitHub ve Play sürümünde.
+- [ ] Faz 17: 24 saatlik kesintisiz çalışma ölçümü (pil, bellek, servisin yeniden başlatılması).
+- [ ] Cihaz testlerinde not edilen düzeltmeler (bellekteki liste), örn. MQTT ekranının Wi-Fi yerine mobil veri adresini
+  göstermesi, dışa aktarma dosya adındaki tarihin UTC olması, panel haritası ve kayıtlardaki dosya bağlantısı, paket zip
+  tarihleri.
 
 ## Faz 21 — Müzik sunucusu (Subsonic API)
 
@@ -1679,18 +1707,26 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
 - **Lisans (10 Aralık 2026'da değişti):** ayrı bir kilit yok. Play'de 7 günlük denemede her şey gibi açıktır;
   deneme bitince Faz 24'teki genel model geçerli olur. GitHub sürümünde lisans yok.
 
+**21.0 Ortak medya kitaplığı katmanı (kullanıcı onayı, 10 Aralık 2026)**
+Müzik (Faz 21) ve video (Faz 25) aynı altyapıyı kullanır; bir kez burada yazılır.
+- [ ] Klasör seçimi ve izin: Android'in klasör seçicisi (SAF, `OpenDocumentTree`, kalıcı izin) baştan esas alınır.
+  Böylece Play'de `READ_MEDIA_AUDIO`/`READ_MEDIA_VIDEO` ile görünmeyen yan dosyalar (`cover.jpg`, `.lrc`, `.vtt`,
+  `.srt`, `.m3u8`) sorunu ikisi için birden kapanır. GitHub sürümünde doğrudan dosya yolu da desteklenir.
+  `core`'da bir arayüz (`MediaSource`: listele, oku, aralıklı oku, değişiklik zamanı) olur, `app`'te SAF ve dosya yolu
+  uygulamaları yazılır.
+- [ ] Tarama: artımlı (değişiklik zamanı ve boyuta göre), zamanlı ve "Şimdi tara". Silinen dosya dizinden düşer.
+  Dizin türüne özgü kısım (müzik etiketleri, video adı ve süresi) eklenti noktasıyla verilir.
+- [ ] Erişim: API anahtarı ve belirteçli herkese açık adres (belirteç yenilenebilir), aralıklı (Range) gönderim, ETag.
+- [ ] Faz 22'deki birimlerle (volumes) uyumlu: bir medya klasörü servislere de birim olarak bağlanabilir.
+- [ ] Testler `core`'da sahte bir `MediaSource` ile; cihazda SAF ile Play ve GitHub sürümünde.
+
 **21.1 Konfigürasyon, izin ve tarama**
 - [ ] Konfigürasyon `music { enabled, folders: [{name, path}], scanSchedule, podcastFolder }`. Şema sürümü artırılır ve
-  dönüştürücü eklenir. Doğrulama: klasör var mı ve okunabiliyor mu.
-- [ ] İzin: GitHub (targetSdk 28) `READ_EXTERNAL_STORAGE`, Play (targetSdk 36) `READ_MEDIA_AUDIO` (+ eski
-  sürümlerde `READ_EXTERNAL_STORAGE`).
-  *Dikkat:* `READ_MEDIA_AUDIO` ile ses dışındaki dosyalar (`cover.jpg`, `.lrc`) görünmeyebilir. Kapak ve şarkı
-  sözleri için yan dosya desteği Play'de cihazda doğrulanmalı.
+  dönüştürücü eklenir. Doğrulama: klasör var mı ve okunabiliyor mu. Klasörler 21.0'daki katmanla seçilir ve okunur.
 - [ ] Etiket okuma `core`'da bir arayüz (`TagReader`: başlık, sanatçı, albüm sanatçısı, albüm, parça/disk no, yıl,
   tür, süre, bit hızı, gömülü kapak, gömülü söz). Uygulama `app`'te ya da saf Java kütüphanesiyle yapılır, bkz. açık sorular.
 - [ ] Dizin sistem koleksiyonlarında tutulur (`_music_artists`, `_music_albums`, `_music_songs`; kimlikler kararlı).
-  Artımlı tarama değişiklik zamanı ve boyuta göre yapılır; silinen dosya dizinden düşer. Zamanlı tarama, "Şimdi tara" ve
-  `startScan`/`getScanStatus` desteklenir.
+  Tarama 21.0'daki ortak tarayıcıyla yapılır. `startScan`/`getScanStatus` desteklenir.
 
 **21.2 Subsonic ucu ve giriş**
 - [ ] `/rest/{method}` ve `/rest/{method}.view`, GET ve POST (form). XML varsayılan, `f=json` desteklenir.
@@ -1769,6 +1805,13 @@ platformuna genişler.
 - Ortak tanımın alanları: çalışma ortamı, komut ve argümanlar, ortam değişkenleri, portlar (HTTP, TCP, UDP),
   depolama/birimler, sağlık denetimi, yeniden başlatma politikası, kaynak sınırları.
 - İlk örnek Minecraft: Java sürümü (OpenJDK, TCP 25565) ve Bedrock sürümü (UDP 19132).
+
+**Yayın sırası (kullanıcı onayı, 10 Aralık 2026):** Faz 22 tek seferde değil, parçalar halinde yayınlanır. Her
+parçanın sonunda geriye uyumluluk testleri ve kısa bir cihaz turu yapılır.
+1. 22.1 ortak tanım (portlar, birimler) ve 22.3 yaşam döngüsü uçları
+2. 22.2 TCP aktarma
+3. 22.2 UDP aktarma ve `PortMapper` UDP
+4. 22.4 kaynak ipuçları ve 22.5 Minecraft şablonu
 
 **22.1 Ortak tanım: portlar ve birimler**
 - [ ] `ports: [{name, protocol: http|tcp|udp, port, publicPort?}]`. Bugünkü `port` alanı `http` portu olarak
@@ -1945,11 +1988,8 @@ yalnızca sunucu ve API yapılır.
 
 **25.1 Klasör, izin ve dizin**
 - [ ] Konfigürasyon: `video { folders: [{name, path, access: apiKey | link}] }`. Şema sürümü artırılır, dönüştürücü
-  yazılır. İzin GitHub'da `READ_EXTERNAL_STORAGE`, Play'de `READ_MEDIA_VIDEO`. Faz 21'deki klasör seçimi ve izin akışı
-  ortak kullanılır.
-  *Dikkat:* Play'de `READ_MEDIA_VIDEO` ile `.m3u8`, `.vtt` ve `.srt` gibi video olmayan dosyalar görünmeyebilir. Hazır HLS
-  ve altyazılar Play'de cihazda doğrulanmalı. Gerekirse klasör, Android'in klasör seçicisiyle (SAF, `OpenDocumentTree`)
-  seçilir.
+  yazılır. Klasör seçimi, izin, tarama ve erişim Faz 21.0'daki ortak medya kitaplığı katmanından gelir. SAF sayesinde
+  hazır HLS (`.m3u8`, parçalar) ve altyazılar Play'de de görünür; yine de cihazda doğrulanır.
 - [ ] Hafif dizin: klasör ağacı, dosya adı, boyut, değişiklik zamanı, varsa süre (`MediaMetadataRetriever`, `app`'te).
   Video içeriği okunmaz. Bir klasörde `master.m3u8` (ya da tek bir `.m3u8`) varsa o klasör tek bir HLS videosu sayılır.
 
@@ -2039,6 +2079,14 @@ protokolle yaptırır, kendisi kod indirmez ve SMS izni istemez.
   gösterilir. Runner yoksa bu seçenekler hiç görünmez; yalnızca bilgi kartı görünür. SMS sağlayıcısı (API), onaylı SIM
   (her mesajı kullanıcı onaylar, `SmsConfirm`) ve Telegram gibi eklentiye bağlı olmayan yollar her zaman görünür.
 
+**27.0 Ön denemeler (Faz 23 sürerken; kod yazmadan önce)**
+Bunlardan biri olumsuz çıkarsa Faz 27'nin tasarımı değişir.
+- [ ] Play'den inen DroidServer ile GitHub APK'sının imza sertifikası aynı mı (`apksigner verify --print-certs`)? İmza
+  düzeyinde izin buna dayanıyor.
+- [ ] Play dışından kurulan, targetSdk 28'li küçük bir deneme uygulamasına Android 13–16'da SMS izni verilebiliyor mu
+  ("kısıtlı ayarlar")?
+- [ ] Play dışından kurulan uygulamalar için geliştirici doğrulamasının güncel durumu ve hesabımıza etkisi.
+
 **27.1 Protokol ve güvenlik**
 - [ ] Android'in uygulamalar arası bağlı servisi (AIDL). Bağlantıyı yalnızca aynı anahtarla imzalanmış uygulamalar
   kurabilir (imza düzeyinde izin). Planda GitHub sürümünü imzalayan anahtarın Play App Signing'e yüklendiği yazıyor
@@ -2063,8 +2111,10 @@ protokolle yaptırır, kendisi kod indirmez ve SMS izni istemez.
 **27.2 SMS**
 - [ ] Bugünkü SMS gönderme yolları (giriş kodu, script, otomasyon, uyarı) eklenti üzerinden çalışır. Eklenti yoksa
   sağlayıcı (SMS API) ve Telegram yolları bugünkü gibi çalışır.
-- [ ] GitHub sürümünden `SEND_SMS` izni ve yerleşik gönderme kaldırılır. Güncelleme sonrası SMS ayarı açık olan
-  kullanıcıya uygulamada bir kez açıklama gösterilir.
+- [ ] **Geçiş boşluğu bırakılmaz (kullanıcı onayı, 10 Aralık 2026):** (1) Runner yayınlanır. (2) DroidServer'ın bir
+  sürümünde iki yol birlikte çalışır; Runner kuruluysa o kullanılır. (3) Bir sonraki sürümde GitHub sürümünden
+  `SEND_SMS` izni ve yerleşik gönderme kaldırılır. Güncelleme sonrası SMS ayarı açık olan kullanıcıya uygulamada bir kez
+  açıklama gösterilir. Böylece hiçbir GitHub kullanıcısının SMS'i kesilmez.
 - [ ] Eklentide gönderim sınırları ve denetim kaydı DroidServer'daki kurallara (`SmsGuard`) bağlı kalır; eklenti yalnızca
   gönderir.
 - [ ] Android'in Play dışından kurulan uygulamalara getirdiği "kısıtlı ayarlar" SMS izninin verilmesini engelliyor mu?
