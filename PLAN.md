@@ -1920,22 +1920,60 @@ veya hata yok: uygulama bütün cihazlarda ve SDK sürümlerinde sorunsuz çalı
 ## Faz 25 — Video hizmeti
 
 Amaç: müzik hizmeti (Faz 21) gibi. Kullanıcı telefondaki bir video klasörünü seçer, DroidServer o klasörü yayınlar.
-.NET kapsam dışı olduğu için Jellyfin çalıştırılmayacak.
+.NET kapsam dışı olduğu için Jellyfin çalıştırılmayacak. İleride kendi müzik ve video istemcimiz yazılabilir; bu fazda
+yalnızca sunucu ve API yapılır.
 
 **Kararlar (kullanıcı, 10 Aralık 2026)**
 - Kullanıcı kendi klasörünü (ya da klasörlerini) seçer. Dosyalar yerinde kalır, kopyalanmaz.
-- Uygulama klasörü yayınlar. **Dönüştürme yok:** dosya olduğu gibi, aralık (Range) desteğiyle gönderilir.
+- **Sunucuda dönüştürme yok.** İki yayın yolu var:
+  - **Düz dosyalar** (`.mp4`, `.mkv`, `.webm` ...): olduğu gibi, aralık (Range) desteğiyle gönderilir. Tarayıcı yalnızca
+    izlenen kısmı çeker, ileri sarınca oradan devam eder.
+  - **Hazır HLS:** parçalı akış ve kalite seçenekleri isteyen kullanıcı videoyu kendi bilgisayarında (ffmpeg ile) HLS'ye
+    dönüştürüp klasöre koyar. DroidServer bu dosyaları (`.m3u8`, `.ts`/`.m4s`, `.vtt`) olduğu gibi yayınlar. Telefonda
+    işlemci harcanmaz, birden çok kalite (uyarlanabilir akış) de mümkün olur. Nasıl yapılacağı belgelerde anlatılır.
+- Erişim iki yolla olur: **API anahtarı** ya da **adresi bilen herkes**. Herkese açık klasörün adresinde tahmin
+  edilemeyen bir belirteç bulunur (örn. `/v/<belirteç>/`).
+- İzleme, kullanıcının kendi yazdığı ya da hazır bir istemciyle (web, mobil, TV) yapılır. Sunucu JSON bir API verir.
+- Altyazı ve kalınan yerden devam etme eklenir, çünkü ikisinin de kaynak maliyeti çok az.
 - Lisans: ayrı bir kilit yok (Faz 24).
 
-**Bağlam**
-- Dosya alanlarında video akışı (Range) zaten var (`Media`, Faz 18). Faz 21'deki klasör seçimi, depolama izni
-  (Play'de `READ_MEDIA_VIDEO`) ve birim altyapısı burada da kullanılır.
+**25.1 Klasör, izin ve dizin**
+- [ ] Konfigürasyon: `video { folders: [{name, path, access: apiKey | link}] }`. Şema sürümü artırılır, dönüştürücü
+  yazılır. İzin GitHub'da `READ_EXTERNAL_STORAGE`, Play'de `READ_MEDIA_VIDEO`. Faz 21'deki klasör seçimi ve izin akışı
+  ortak kullanılır.
+  *Dikkat:* Play'de `READ_MEDIA_VIDEO` ile `.m3u8`, `.vtt` ve `.srt` gibi video olmayan dosyalar görünmeyebilir. Hazır HLS
+  ve altyazılar Play'de cihazda doğrulanmalı. Gerekirse klasör, Android'in klasör seçicisiyle (SAF, `OpenDocumentTree`)
+  seçilir.
+- [ ] Hafif dizin: klasör ağacı, dosya adı, boyut, değişiklik zamanı, varsa süre (`MediaMetadataRetriever`, `app`'te).
+  Video içeriği okunmaz. Bir klasörde `master.m3u8` (ya da tek bir `.m3u8`) varsa o klasör tek bir HLS videosu sayılır.
 
-**Açık sorular**
-- İzleme yolu: klasör listesi ve tarayıcı oynatıcısı olan bir web sayfası mı? Yoksa doğrudan oynatılabilir adresler mi
-  (VLC/Infuse gibi oynatıcılar için; WebDAV zaten var)? İkisi birlikte mi?
-- Erişim: yalnızca giriş yapmış kullanıcılar mı, yoksa klasör başına herkese açık seçeneği de olacak mı?
-- Altyazı yan dosyaları (`.srt`/`.vtt`) ve kalınan yerden devam etme ilk sürümde olacak mı?
+**25.2 API ve akış**
+- [ ] `GET /api/_video/folders`, `.../{klasör}/items?path=` (JSON: ad, tür `file | hls`, boyut, süre, altyazılar, konum).
+- [ ] Düz dosya akışı Range ile; `ETag` ve `Last-Modified` gönderilir.
+- [ ] HLS dosyaları doğru MIME türleriyle sunulur: `application/vnd.apple.mpegurl`, `video/mp2t`, `video/iso.segment`
+  ya da `video/mp4`, `text/vtt`. Liste içindeki göreli adresler ve belirteç bozulmadan çalışır.
+- [ ] Web istemcileri için CORS: izin verilen kaynaklar klasör başına ayarlanır.
+- [ ] Erişim: API anahtarı (başlık ya da `?key=`, çünkü `<video>` başlık gönderemez) ya da belirteçli herkese açık adres.
+  Herkese açık klasörde denetim kaydı ve hız sınırı uygulanır. Belirteç yenilenebilir; eski adres çalışmayı bırakır.
+
+**25.3 Altyazı ve kalınan yer**
+- [ ] Yan altyazı dosyaları: `video.srt`, `video.tr.srt`, `video.en.vtt` ... `.srt` istek anında `.vtt`'ye çevrilir (metin
+  dönüşümü). Gömülü altyazılar ilk sürümde yok.
+- [ ] Konum: `PUT /api/_video/progress {item, position, duration}`. Konum kullanıcı ya da API anahtarı başına tutulur.
+  Belirteçli herkese açık adreste istemcinin verdiği kimlikle tutulur. İzlendi bilgisi (örn. %90) ve "izlemeye devam et"
+  listesi de verilir.
+
+**25.4 Belgeler**
+- [ ] "Videoyu HLS'ye dönüştürme" rehberi (TR/EN): tek kaliteli ve çok kaliteli örnek ffmpeg komutları, altyazıyı
+  HLS'ye ekleme, klasör düzeni, disk alanı uyarısı (dönüştürülmüş kopya ek yer kaplar). Uygulamanın yardım
+  ekranında, README'de ve sitede yer alır.
+- [ ] API belgesi (OpenAPI ve SDK'lar) ve basit bir istemci örneği (`hls.js` ile web sayfası).
+
+**Kabul**
+- `:core:test`: Range ile akış, HLS dosyalarının MIME türleri ve göreli adresleri, `.srt`→`.vtt` dönüşümü, konumun
+  saklanması, API anahtarı ve belirteçli erişim, belirteç yenilenince eski adresin 404 vermesi.
+- Cihaz testi: tarayıcıda (`hls.js` ve Safari) ve VLC ile düz dosya ve hazır HLS; altyazı; kalınan yerden devam;
+  GitHub ve Play sürümünde.
 
 ## Faz 26 — İsteğe bağlı container arka ucu
 
@@ -1948,7 +1986,9 @@ Amaç: müzik hizmeti (Faz 21) gibi. Kullanıcı telefondaki bir video klasörü
 - Ortak servis tanımına `backend: native | container` ve `image` alanları eklenir. Portlar, birimler, ortam
   değişkenleri ve sağlık denetimi aynı kalır.
 
-**Play sorusu (açık)**
+**Dağıtım (kullanıcı kararı, 10 Aralık 2026): imaj çalıştırıcı yalnızca GitHub sürümünde.** Play sürümüne girmez.
+
+**Play değerlendirmesi (gerekçe)**
 - Play'in "Device and Network Abuse" kuralı, Play dışından indirilen çalıştırılabilir kodu (dex, jar, yerel kod)
   yasaklıyor. Container imajları tam olarak bu tür bir kod. Ayrıca targetSdk 29+ yazılabilir klasördeki dosyaların
   doğrudan çalıştırılmasını engelliyor (W^X). proot tabanlı uygulamalar bunu `linker64` üzerinden yükleyerek aşıyor.
@@ -1956,8 +1996,9 @@ Amaç: müzik hizmeti (Faz 21) gibi. Kullanıcı telefondaki bir video klasörü
   ve Google bunlara göz yumuyor gibi görünüyor. Ama kural metni açık: inceleme sırasında ret ya da sonradan kaldırma
   riski var. DroidServer'ın üretim erişimi bir kez reddedildi ve Faz 19'da "Play'de indirilen ikili çalıştırılmaz" kararı
   alındı.
-- Öneri: önce yalnızca GitHub sürümünde. Play'e almak ayrı bir karar olur: güncel kural metni ve bu uygulamaların
-  hedef SDK'ları incelenir, gerekirse Play'e danışılır.
+- Termux'un kendi belgeleri de PRoot'u ve `linker64` yolunu "Play kurallarına uyumsuz" olarak işaretliyor.
+- Play sürümünde yalnızca uzaktaki bir Docker sunucusunu Docker API'siyle yönetmek düşünülebilir, çünkü bunda telefona kod
+  indirilmiyor. Bu ayrı bir karar olur.
 
 **Değerlendirmede bakılacaklar**
 - Hazır bir proot/OCI çalıştırıcısı kullanılabilir mi (örn. udocker benzeri), yoksa yazmak mı gerekiyor? İmaj
