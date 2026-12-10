@@ -1649,6 +1649,11 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
   kod, giriş kodu ve sınırlar, engellenen bot (403) → bağ düşer, aynı belirteç reddi, `ctx.telegram.send`.
 - Cihaz testi: gerçek botla bağlama ve giriş, GitHub ve Play sürümünde.
 
+## Faz 21–27 sırası
+
+- **Kullanıcı kararı (10 Aralık 2026):** Faz 23 (mağaza kaydı, paylaşım, geri bildirim, topluluk), container (Faz 26) ve
+  Runner (Faz 27) işlerine başlamadan önce yapılır.
+
 ## Faz 21 — Müzik sunucusu (Subsonic API)
 
 Amaç: telefondaki müzik kütüphanesini Subsonic istemcileriyle (DSub, Symfonium, Substreamer, Feishin ...) her yerden
