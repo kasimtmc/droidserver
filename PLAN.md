@@ -1642,6 +1642,7 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
 - **SMS eklentisi** (Play sürümü için Play dışından kurulan, `SEND_SMS` izinli ve targetSdk 28'li yardımcı uygulama;
   Play sürümü ona imza izniyle korunan bir servisten bağlanır): kullanıcı kararıyla (8 Kasım 2026) beklemede, Telegram
   kanalından sonra yeniden düşünülecek. Karar vermeden önce Play'in "Device and Network Abuse" kuralına bakılmalı.
+  *Karar (10 Aralık 2026):* SMS, container ile birlikte tek bir eklentide toplanacak: **DroidServer Runner** (Faz 27).
 
 **Kabul**
 - `:core:test`'te sahte Telegram sunucusuyla (`TelegramBotTest` gibi): bağlama, süresi dolmuş ve yeniden kullanılan
@@ -1986,7 +1987,9 @@ yalnızca sunucu ve API yapılır.
 - Ortak servis tanımına `backend: native | container` ve `image` alanları eklenir. Portlar, birimler, ortam
   değişkenleri ve sağlık denetimi aynı kalır.
 
-**Dağıtım (kullanıcı kararı, 10 Aralık 2026): imaj çalıştırıcı yalnızca GitHub sürümünde.** Play sürümüne girmez.
+**Dağıtım (kullanıcı kararı, 10 Aralık 2026; aynı gün güncellendi):** imaj çalıştırıcı DroidServer'ın içinde değil,
+ayrı bir eklenti olan **DroidServer Runner**'da (Faz 27) çalışır. DroidServer onu Play ve GitHub sürümünde aynı biçimde,
+yalnızca bir protokolle yönetir. Play sürümü kod indirmez ve çalıştırmaz.
 
 **Play değerlendirmesi (gerekçe)**
 - Play'in "Device and Network Abuse" kuralı, Play dışından indirilen çalıştırılabilir kodu (dex, jar, yerel kod)
@@ -1997,14 +2000,84 @@ yalnızca sunucu ve API yapılır.
   riski var. DroidServer'ın üretim erişimi bir kez reddedildi ve Faz 19'da "Play'de indirilen ikili çalıştırılmaz" kararı
   alındı.
 - Termux'un kendi belgeleri de PRoot'u ve `linker64` yolunu "Play kurallarına uyumsuz" olarak işaretliyor.
-- Play sürümünde yalnızca uzaktaki bir Docker sunucusunu Docker API'siyle yönetmek düşünülebilir, çünkü bunda telefona kod
-  indirilmiyor. Bu ayrı bir karar olur.
+- Uzaktaki bir Docker sunucusunu Docker API'siyle yönetme yolu değerlendirildi ve eklenmedi (kullanıcı kararı).
 
 **Değerlendirmede bakılacaklar**
 - Hazır bir proot/OCI çalıştırıcısı kullanılabilir mi (örn. udocker benzeri), yoksa yazmak mı gerekiyor? İmaj
   çekme (registry), katmanları açma, arm64 imajları.
 - Root'lu cihazlarda Docker'ın kurulması: kullanıcının kendi kurduğu Docker'a mı bağlanılacak, yoksa biz mi
   kuracağız?
+
+## Faz 27 — DroidServer Runner eklentisi (SMS ve container)
+
+Amaç: Play kurallarının izin vermediği işleri (otomatik SMS gönderme, container çalıştırma) ayrı bir eklenti
+uygulamasına taşımak. Böylece **Play ve GitHub sürümleri tamamen aynı** olur. DroidServer bu işleri eklentiye bir
+protokolle yaptırır, kendisi kod indirmez ve SMS izni istemez.
+
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- Tek eklenti: **DroidServer Runner**, depo `kasimtmc/droidserver-runner`. İçinde otomatik SMS gönderme ve container
+  çalıştırıcı (root'suz cihazda proot tabanlı imaj çalıştırıcı, root'lu cihazda gerçek Docker) olur. İleride Play'de
+  çalıştırılamayan yerel ikililer de (örn. Minecraft Bedrock, Gitea) buraya taşınabilir.
+- Eklenti yalnızca GitHub'dan kurulur, Play'de yer almaz. Bu yüzden Play kurallarına bağlı değildir.
+- **İki sürüm aynı:** GitHub sürümündeki yerleşik SMS gönderme (`SEND_SMS`) de eklentiye taşınır. Bu bilinçli bir
+  işlev değişikliğidir: bugünkü GitHub kullanıcıları SMS'e devam etmek için Runner'ı kurmalıdır. Bu durum sürüm notunda ve
+  uygulamada açıkça söylenir. Faz 22'deki "bugünkü işlevler bozulmaz" güvencesinin bilinen tek istisnası budur.
+- **Uygulamada tanıtım:** ana ekranın en altında ve Ayarlar'ın en üstünde bir kart olur. Kart "kur ve çalıştır" demez,
+  bilgi verir. Örnek metin: "Docker container'ları ve otomatik SMS gönderme neden Play sürümünde yok, bunun yerine neler
+  yapabilirsiniz? Daha fazla bilgi için dokunun." Dokununca eklentinin GitHub deposu açılır. DroidServer eklentiyi
+  kendisi indirmez ve kurmaz (`REQUEST_INSTALL_PACKAGES` yok).
+- **Eklenti deposunun README'si:** önce bu işlerin Play'de neden çalışmadığı anlatılır (Play kuralları, SMS izinleri,
+  indirilen kod). En altta nasıl çözülebileceği ve derlenmiş uygulamanın (APK) bağlantısı yer alır.
+
+**27.1 Protokol ve güvenlik**
+- [ ] Android'in uygulamalar arası bağlı servisi (AIDL). Bağlantıyı yalnızca aynı anahtarla imzalanmış uygulamalar
+  kurabilir (imza düzeyinde izin). Planda GitHub sürümünü imzalayan anahtarın Play App Signing'e yüklendiği yazıyor
+  (Faz 19); bu yüzden Play sürümü de bağlanabilmeli. Bu, Play'den inen APK'nın imzasıyla cihazda doğrulanmalı.
+- [ ] Sürümlü protokol: el sıkışmada protokol sürümü ve eklentinin yetenekleri (`sms`, `container`) bildirilir.
+  Uyumsuz sürümde DroidServer "Runner'ı güncelleyin" der.
+- [ ] Ayrılık: container'lar ve SMS eklentinin kimliğiyle (UID) çalışır. DroidServer'ın veritabanına, sırlarına ve izinlerine
+  erişemez. Bir container'ın çökmesi ya da belleği doldurması DroidServer'ı düşürmez. (Android'in 32 alt süreç sınırı
+  cihaz genelindedir; bu risk ortadan kalkmaz.)
+
+**27.2 SMS**
+- [ ] Bugünkü SMS gönderme yolları (giriş kodu, script, otomasyon, uyarı) eklenti üzerinden çalışır. Eklenti yoksa
+  sağlayıcı (SMS API) ve Telegram yolları bugünkü gibi çalışır.
+- [ ] GitHub sürümünden `SEND_SMS` izni ve yerleşik gönderme kaldırılır. Güncelleme sonrası SMS ayarı açık olan
+  kullanıcıya uygulamada bir kez açıklama gösterilir.
+- [ ] Eklentide gönderim sınırları ve denetim kaydı DroidServer'daki kurallara (`SmsGuard`) bağlı kalır; eklenti yalnızca
+  gönderir.
+- [ ] Android'in Play dışından kurulan uygulamalara getirdiği "kısıtlı ayarlar" SMS izninin verilmesini engelliyor mu?
+  Android 13–16'da cihazda denenir ve kullanıcıya adım adım anlatılır.
+
+**27.3 Container**
+- [ ] Faz 26'daki imaj çalıştırıcı eklentide çalışır. DroidServer ortak servis tanımında (`backend: container`, `image`)
+  eklentiye komut verir: imaj çek, başlat, durdur, loglar, durum. Portlar `127.0.0.1`'de açılır; dışarıya Faz 22'deki
+  TCP/UDP aktarmasıyla DroidServer'dan çıkar (güvenlik duvarı kuralları burada da geçerli).
+- [ ] Birimler eklentinin kendi depolamasında tutulur; yedeklemeye nasıl dahil edileceği belirlenir.
+
+**27.4 Uygulama ve eklenti deposu**
+- [ ] Ana ekranın en altında ve Ayarlar'ın en üstünde bilgi kartı (metin yukarıda). Eklenti kuruluysa kart, bağlantı
+  durumunu ve eklentinin sürümünü gösterir.
+- [ ] `kasimtmc/droidserver-runner` deposu: README (TR/EN; önce neden, en altta çözüm ve APK bağlantısı), GitHub
+  Releases'te imzalı APK ve sha256, kendi güncelleme denetimi. Lisans GPLv3.
+- [ ] DroidServer README'si, sitesi ve gizlilik politikası güncellenir.
+
+**Açık sorular**
+- Lisans: Play'deki deneme bitince (Faz 24) eklentiyle yapılan işler de durur mu? Genel modele göre "sunucu çalışır,
+  düzenleme kapanır" olmalı.
+- Geliştirici doğrulaması: bildiğimiz kadarıyla Google, Play dışından kurulan uygulamalar için geliştirici doğrulamasını 2026'dan itibaren aşamalı olarak
+  zorunlu kılıyor. Runner'ın kurulabilmesi için geliştirici hesabının doğrulanmış olması gerekebilir; güncel durum
+  kontrol edilmeli.
+- GitHub sürümünde bileşenler (Postgres, Redis ...) bugün targetSdk 28 sayesinde indirilip çalıştırılıyor; Play'de ise
+  Play modülü olarak geliyor. "İki sürüm tamamen aynı" hedefi bu farkı da kapsayacak mı?
+- Play incelemesi: Play sürümünün eklenti olmadan da eksiksiz çalışması ve kartın yalnızca bilgi vermesi gerekiyor.
+  Yine de "kuralı yardımcı uygulamayla dolanmak" olarak görülme riski sıfır değil.
+
+**Kabul**
+- `:core:test` ve `:app` testleri: protokol el sıkışması, sürüm uyumsuzluğu, eklenti yokken SMS'in sağlayıcıya ve Telegram'a
+  düşmesi, imzası farklı bir uygulamanın bağlanamaması.
+- Cihaz testi: Play ve GitHub sürümü + Runner ile SMS ve container; eklenti kaldırılınca düzgün hata; GitHub'dan
+  güncellenen eski sürüm kullanıcısına açıklamanın gösterilmesi.
 
 ## Açık sorular (karar verilmesi gerekenler)
 
