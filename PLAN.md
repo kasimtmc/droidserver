@@ -1742,26 +1742,78 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
 - Cihaz testi: Symfonium ve DSub ile gezme, akış, ileri sarma, kapak, çalma listesi, scrobble; GitHub ve Play
   sürümünde (Play'de denemede kapalı, satın alınca açık).
 
-## Faz 22 — TCP/UDP desteği (taslak)
+## Faz 22 — Ortak servis tanımı ve TCP/UDP desteği
 
-Amaç: kullanıcının uygulamaları ve bileşenleri HTTP dışındaki protokollerle de (ham TCP, UDP) dışarıya açılabilsin.
+Amaç: her servis için ayrı bir yönetim sistemi yazmadan, tek bir ortak servis tanımıyla HTTP dışındaki servisleri
+(oyun sunucuları, ham TCP/UDP protokolleri) çalıştırmak ve dışarıya açmak. Örneğin bugün Minecraft, yarın başka bir
+oyun sunucusu aynı altyapıyı kullanır. DroidServer sıradan bir Android arka ucundan genel bir self-hosting
+platformuna genişler.
 
 **Bağlam (10 Aralık 2026)**
-- Uygulamalar (`apps`) bugün dışarıya yalnızca HTTP/WebSocket ile açılabiliyor (`AppProxy`, `/apps/<ad>`).
-  Kodda UDP (`DatagramSocket`) yok. Var olan TCP dinleyicileri yalnızca belirli işler için: MQTT aracısı ve
-  HTTPS ucu (`TlsProxy`).
-- Süreç yaşam döngüsü (`ProcessSupervisor`: başlatma, izleme, yeniden başlatma politikası, hazır olma denetimi) var.
-  Ama tek bir uygulamayı başlatıp durduran ya da yeniden başlatan bir uç yok. Bunun için `enabled` değiştirilip
-  yeniden deploy etmek gerekiyor.
+- Uygulamalar (`apps`, `AppConfig`) bugün çalışma ortamı, komut, ortam değişkenleri, tek bir HTTP portu, sağlık
+  denetimi ve yeniden başlatma politikası taşıyor. Dışarıya yalnızca HTTP/WebSocket ile açılabiliyor
+  (`AppProxy`, `/apps/<ad>`). Her uygulamanın sürümler arasında korunan bir `apps/<ad>/data` klasörü var.
+- Kodda UDP (`DatagramSocket`) yok. Var olan TCP dinleyicileri yalnızca belirli işler için: MQTT aracısı ve
+  HTTPS ucu (`TlsProxy`). Modemde port yönlendirme (`PortMapper`) yalnızca TCP için yapılıyor.
+- Süreç yaşam döngüsü (`ProcessSupervisor`) var, ama tek bir uygulamayı başlatıp durduran ya da yeniden başlatan bir
+  uç yok. Bunun için `enabled` değiştirilip yeniden deploy etmek gerekiyor.
 
-**Karar (kullanıcı, 10 Aralık 2026):** TCP/UDP desteği eklenecek. Kapsam henüz belirlenmedi.
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- Ayrı bir servis sistemi yazılmaz: `AppConfig` ortak servis tanımına genişletilir. Mevcut alanlar korunur, eski
+  konfigürasyonlar dönüştürücüyle okunur.
+- Ortak tanımın alanları: çalışma ortamı, komut ve argümanlar, ortam değişkenleri, portlar (HTTP, TCP, UDP),
+  depolama/birimler, sağlık denetimi, yeniden başlatma politikası, kaynak sınırları.
+- İlk örnek Minecraft: Java sürümü (OpenJDK, TCP 25565) ve Bedrock sürümü (UDP 19132).
+
+**22.1 Ortak tanım: portlar ve birimler**
+- [ ] `ports: [{name, protocol: http|tcp|udp, port, publicPort?}]`. Bugünkü `port` alanı `http` portu olarak
+  okunur. İlk HTTP portu `PORT` ortam değişkeniyle, her port da `PORT_<AD>` ile verilir. Doğrulama: port
+  çakışması (sunucu, MQTT, diğer servisler), aralık ve ayrıcalıklı portlar (1024 altı dinlenemez).
+- [ ] `volumes: [{name, path?, readOnly}]`: adlandırılmış kalıcı klasör (`apps/<ad>/volumes/<ad>`) ya da paylaşılan
+  bir klasör (örn. müzik klasörü, Faz 21). Yolu ortam değişkeniyle verilir. Yedeklemeye dahil olup olmayacağı
+  birim başına seçilir.
+- [ ] Şema sürümü artırılır, dönüştürücü ve testleri yazılır (`ConfigMigrationsTest`).
+
+**22.2 TCP ve UDP yönlendirme**
+- [ ] Süreç `127.0.0.1`'de dinler. DroidServer dışarıdaki portu açar ve trafiği sürece aktarır. Böylece güvenlik duvarı
+  ve IP izin kuralları (`FirewallConfig`) bu portlarda da uygulanır, bağlantılar Metrikler'de ve Loglar'da görünür.
+- [ ] TCP: bağlantı başına çift yönlü aktarma; en çok bağlantı sayısı ve boşta kalma süresi sınırları.
+- [ ] UDP: istemci adresi başına oturum tablosu (her oturumun sürece giden kendi soketi), boşta kalan oturumlar
+  zamanla düşer.
+- [ ] İnternetten erişim: doğrudan erişimde `PortMapper` UDP de yönlendirir (NAT-PMP ve UPnP). Tünel (cloudflared)
+  ham TCP'yi istemcide ek araç olmadan taşımıyor, UDP'yi hiç taşımıyor; arayüzde bu açıkça yazar. CGNAT arkasındaki
+  hatlarda dışarıdan erişim olmayabilir; sorun gidericiye (`Diagnostics`) eklenir.
+
+**22.3 Yaşam döngüsü ve sağlık**
+- [ ] Uçlar: `POST /_apps/{name}/start`, `/stop`, `/restart` (yönetici). Denetim kaydına yazılır. Uygulamada ve web
+  panelinde düğmeleri olur.
+- [ ] Sağlık denetimi türleri: `http` (bugünkü), `tcp` (port açık mı), `command` (komut, örn. `rcon-cli list`).
+  UDP için `command` ya da yalnızca sürecin canlı olması.
+
+**22.4 Kaynak sınırları**
+- [ ] Android'de uygulamalar cgroups kullanamıyor, bu yüzden Docker'daki gibi kesin bir CPU ya da bellek sınırı yok. Yapılabilecekler:
+  süreç önceliği (`nice`), `setrlimit` (açık dosya sayısı), çalışma ortamının kendi sınırları (örn. Java `-Xmx`;
+  `JAVA_TOOL_OPTIONS` ile verilir). Arayüzde ve belgelerde bunlar "sınır" değil "ipucu" diye anlatılır.
+- [ ] Bellek kullanımı süreç başına izlenir (`/proc/<pid>`). Belirlenen eşik aşılınca uyarı gider (`HealthMonitor`).
+
+**22.5 Şablonlar ve Minecraft**
+- [ ] Servis şablonu: hazır bir tanım (çalışma ortamı, komut, portlar, birimler, sağlık denetimi), mevcut uygulama
+  şablonlarına (`AppTemplate`) benzer.
+- [ ] Minecraft Java: OpenJDK bileşeni, sunucu jar'ı indirilir, EULA onayını kullanıcı verir, `-Xmx` cihaz belleğine
+  göre önerilir, TCP 25565, dünya klasörü birim olarak tutulur.
+- [ ] Minecraft Bedrock: UDP 19132. Resmî ikili yalnızca x86_64 olduğu için önce arm64'te çalışan bir seçenek
+  araştırılır.
 
 **Açık sorular**
-- Hangi süreçlerin portları açılacak: uygulamaların mı, bileşenlerin mi (örn. Postgres, Redis), yoksa ikisinin de mi?
-- Erişim yolu ne olacak: yerel ağ ve doğrudan erişim (port yönlendirme/UPnP) mı? Tünel (cloudflared) UDP taşımıyor.
-- Güvenlik: güvenlik duvarı ve IP izin listesi kurallarının bu portlara uygulanması, TCP için TLS sonlandırma.
-- Lisans: Play'de bir kilit gerekecek mi?
-- Uygulamaları başlatma, durdurma ve yeniden başlatma uçları bu faza dahil mi?
+- Lisans: Play'de bu özellik de yalnızca satın alınca mı açık olacak (Subsonic'teki gibi)?
+- Telefonun arka plan süreçlerini öldürmesi (phantom process killer) uzun süre çalışan oyun sunucularını nasıl
+  etkiliyor? Cihazda ölçülmeli.
+- Bileşenler (`ComponentConfig`) de aynı tanıma taşınacak mı, yoksa yalnızca uygulamalar mı?
+
+**Kabul**
+- `:core:test`: dönüştürücü, port çakışması doğrulaması, TCP ve UDP aktarma (yerel yankı sunucusuyla), güvenlik
+  duvarının engellemesi, UDP oturumunun düşmesi, başlat/durdur/yeniden başlat uçları.
+- Cihaz testi: Minecraft Java sunucusuna yerel ağdan ve doğrudan erişimle bağlanma; telefonda 24 saat çalışma.
 
 ## Faz 23 — Test geri bildirimi: mağaza kaydı, paylaşım, geri bildirim, topluluk
 
