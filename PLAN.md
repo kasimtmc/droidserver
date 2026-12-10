@@ -1907,7 +1907,8 @@ veya hata yok: uygulama bütün cihazlarda ve SDK sürümlerinde sorunsuz çalı
   düzenleyiciler devre dışı kalır, üstte kalıcı bir "Tam sürümü satın al" şeridi görünür.
 - [ ] Deneme bitince otomatik başlatma (`BootReceiver`) kapanır ve ayarda kilitli görünür. Satın alınınca kullanıcının
   önceki tercihi geri gelir.
-- [ ] Hızlı ayar, widget ve Tasker eylemleri (başlat/durdur) çalışmaya devam eder mi? Karar verilecek.
+- [ ] Hızlı ayar, widget ve Tasker eylemleri (başlat/durdur) de durur (kullanıcı kararı, 10 Aralık 2026). Basılınca
+  satın almaya yönlendirir.
 - [ ] Web panelinde de aynı şerit ve devre dışı düzenleyiciler.
 
 **Kabul**
@@ -1916,40 +1917,53 @@ veya hata yok: uygulama bütün cihazlarda ve SDK sürümlerinde sorunsuz çalı
 - Cihaz testi (Play): deneme sırasında tam erişim; deneme bitince salt okunur arayüz ve panel; yeniden başlatmada
   otomatik açılmama; satın alma ve geri yüklemeden sonra her şeyin açılması.
 
-## Faz 25 — Video hizmeti (taslak)
+## Faz 25 — Video hizmeti
 
-Amaç: müzik hizmeti (Faz 21) gibi, kendi video hizmetimizi yazmak. Telefondaki video klasörleri (film, dizi, kişisel
-videolar) her yerden izlenebilsin. .NET kapsam dışı olduğu için Jellyfin çalıştırılmayacak.
+Amaç: müzik hizmeti (Faz 21) gibi. Kullanıcı telefondaki bir video klasörünü seçer, DroidServer o klasörü yayınlar.
+.NET kapsam dışı olduğu için Jellyfin çalıştırılmayacak.
 
-**Bağlam (10 Aralık 2026)**
-- Dosya alanlarında video akışı (Range) zaten var (`Media`, Faz 18). Faz 21'deki tarama, birimler ve klasör izni
-  altyapısı burada da kullanılabilir.
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- Kullanıcı kendi klasörünü (ya da klasörlerini) seçer. Dosyalar yerinde kalır, kopyalanmaz.
+- Uygulama klasörü yayınlar. **Dönüştürme yok:** dosya olduğu gibi, aralık (Range) desteğiyle gönderilir.
+- Lisans: ayrı bir kilit yok (Faz 24).
+
+**Bağlam**
+- Dosya alanlarında video akışı (Range) zaten var (`Media`, Faz 18). Faz 21'deki klasör seçimi, depolama izni
+  (Play'de `READ_MEDIA_VIDEO`) ve birim altyapısı burada da kullanılır.
 
 **Açık sorular**
-- İstemci: hangi protokol ya da uygulama? Kendi web oynatıcımız mı, var olan bir istemci API'siyle uyumluluk mu
-  (örn. Jellyfin istemcileri), DLNA/UPnP mi?
-- Dönüştürme: müzikte olduğu gibi orijinal dosya mı gönderilecek? Videoda tarayıcı ve TV uyumluluğu için dönüştürme
-  (ffmpeg) çoğu zaman gerekir, ama telefonda ağır bir iş.
-- Meta veri: film ve dizi bilgisi ile kapak resimleri dış bir servisten mi alınacak (örn. TMDB; API anahtarı ve
-  gizlilik), yoksa yalnızca dosya adı ve klasör yapısı mı kullanılacak?
-- Altyazı (`.srt`/`.vtt`), kalınan yerden devam ve izlendi bilgisi.
+- İzleme yolu: klasör listesi ve tarayıcı oynatıcısı olan bir web sayfası mı? Yoksa doğrudan oynatılabilir adresler mi
+  (VLC/Infuse gibi oynatıcılar için; WebDAV zaten var)? İkisi birlikte mi?
+- Erişim: yalnızca giriş yapmış kullanıcılar mı, yoksa klasör başına herkese açık seçeneği de olacak mı?
+- Altyazı yan dosyaları (`.srt`/`.vtt`) ve kalınan yerden devam etme ilk sürümde olacak mı?
 
-## Faz 26 — İsteğe bağlı container arka ucu (değerlendirme)
+## Faz 26 — İsteğe bağlı container arka ucu
 
-**Karar (kullanıcı, 10 Aralık 2026):** Docker desteği ileride değerlendirilebilir, ama DroidServer Docker'a bağımlı
-olmayacak. Esas yol kendi süreç yönetimimiz (Faz 22'deki ortak servis tanımı). Container isteğe bağlı ikinci bir arka uç
-olur: kullanıcı ya uygulamayı doğrudan çalıştırır ya da container yönetir.
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- DroidServer Docker'a bağımlı olmayacak. Esas yol kendi süreç yönetimimiz (Faz 22'deki ortak servis tanımı). Container
+  isteğe bağlı ikinci bir arka uç olacak: kullanıcı ya uygulamayı doğrudan çalıştırır ya da container yönetir.
+- **Root'suz cihazlarda** root gerektirmeyen bir OCI imaj çalıştırıcısı (proot tabanlı): imaj katmanları açılır, süreç
+  proot altında çalışır. Yavaştır, bazı imajlar çalışmaz.
+- **Root'lu cihazlarda** gerçek Docker (ya da Podman).
+- Ortak servis tanımına `backend: native | container` ve `image` alanları eklenir. Portlar, birimler, ortam
+  değişkenleri ve sağlık denetimi aynı kalır.
+
+**Play sorusu (açık)**
+- Play'in "Device and Network Abuse" kuralı, Play dışından indirilen çalıştırılabilir kodu (dex, jar, yerel kod)
+  yasaklıyor. Container imajları tam olarak bu tür bir kod. Ayrıca targetSdk 29+ yazılabilir klasördeki dosyaların
+  doğrudan çalıştırılmasını engelliyor (W^X). proot tabanlı uygulamalar bunu `linker64` üzerinden yükleyerek aşıyor.
+- Play'de proot ile Linux dağıtımı çalıştıran uygulamalar var (örn. UserLAnd, Andronix). Yani teknik olarak mümkün
+  ve Google bunlara göz yumuyor gibi görünüyor. Ama kural metni açık: inceleme sırasında ret ya da sonradan kaldırma
+  riski var. DroidServer'ın üretim erişimi bir kez reddedildi ve Faz 19'da "Play'de indirilen ikili çalıştırılmaz" kararı
+  alındı.
+- Öneri: önce yalnızca GitHub sürümünde. Play'e almak ayrı bir karar olur: güncel kural metni ve bu uygulamaların
+  hedef SDK'ları incelenir, gerekirse Play'e danışılır.
 
 **Değerlendirmede bakılacaklar**
-- Android'de root olmadan Docker motoru çalışmaz: çekirdek ad alanları ve cgroups uygulamalara kapalı. Olası yollar:
-  - proot tabanlı, root gerektirmeyen bir OCI imaj çalıştırıcısı: imaj katmanları açılır, süreç proot altında
-    çalışır. Yavaştır, bazı imajlar çalışmaz.
-  - Uzaktaki bir Docker sunucusunu (ev sunucusu, bilgisayar) Docker API'siyle yönetmek.
-  - Root'lu cihazlarda gerçek Docker/Podman.
-- Play: indirilen imajlar çalıştırılabilir kod sayılır ve Play'de yasak (Faz 19). Bu yüzden container arka ucu büyük
-  olasılıkla yalnızca GitHub sürümünde olur. Uzaktaki Docker sunucusunu yönetmek ise Play'de de mümkün olabilir.
-- Ortak servis tanımına `backend: native | container` ve `image` alanları; portlar, birimler, ortam ve sağlık denetimi
-  aynı kalır.
+- Hazır bir proot/OCI çalıştırıcısı kullanılabilir mi (örn. udocker benzeri), yoksa yazmak mı gerekiyor? İmaj
+  çekme (registry), katmanları açma, arm64 imajları.
+- Root'lu cihazlarda Docker'ın kurulması: kullanıcının kendi kurduğu Docker'a mı bağlanılacak, yoksa biz mi
+  kuracağız?
 
 ## Açık sorular (karar verilmesi gerekenler)
 
