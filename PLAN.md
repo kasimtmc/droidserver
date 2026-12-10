@@ -2029,6 +2029,11 @@ protokolle yaptırır, kendisi kod indirmez ve SMS izni istemez.
 - **Eklenti deposunun README'si:** önce bu işlerin Play'de neden çalışmadığı anlatılır (Play kuralları, SMS izinleri,
   indirilen kod). En altta nasıl çözülebileceği ve derlenmiş uygulamanın (APK) bağlantısı yer alır.
 
+- **Koşullu gösterim (kullanıcı kararı, 10 Aralık 2026):** DroidServer'ın ayarlarında, sihirbazında ve web panelinde
+  container (Docker) ve doğrudan SMS (eklentiyle gönderim) seçenekleri **yalnızca Runner cihazda kuruluysa**
+  gösterilir. Runner yoksa bu seçenekler hiç görünmez; yalnızca bilgi kartı görünür. SMS sağlayıcısı (API), onaylı SIM
+  (her mesajı kullanıcı onaylar, `SmsConfirm`) ve Telegram gibi eklentiye bağlı olmayan yollar her zaman görünür.
+
 **27.1 Protokol ve güvenlik**
 - [ ] Android'in uygulamalar arası bağlı servisi (AIDL). Bağlantıyı yalnızca aynı anahtarla imzalanmış uygulamalar
   kurabilir (imza düzeyinde izin). Planda GitHub sürümünü imzalayan anahtarın Play App Signing'e yüklendiği yazıyor
@@ -2038,6 +2043,17 @@ protokolle yaptırır, kendisi kod indirmez ve SMS izni istemez.
 - [ ] Ayrılık: container'lar ve SMS eklentinin kimliğiyle (UID) çalışır. DroidServer'ın veritabanına, sırlarına ve izinlerine
   erişemez. Bir container'ın çökmesi ya da belleği doldurması DroidServer'ı düşürmez. (Android'in 32 alt süreç sınırı
   cihaz genelindedir; bu risk ortadan kalkmaz.)
+
+**27.1b Eklentinin varlığına göre arayüz**
+- [ ] Runner'ın kurulu olup olmadığı (paket ve imza denetimi) uygulamada izlenir ve kurulunca ya da kaldırılınca
+  arayüz kendiliğinden güncellenir (`PACKAGE_ADDED`/`PACKAGE_REMOVED`, açılışta denetim). Bilgi sunucuya da iletilir;
+  web paneli ve `/info` uçları aynı kurala uyar.
+- [ ] Runner yokken: container ve doğrudan SMS ayarları, sihirbaz bölümleri, otomasyon eylemlerindeki "doğrudan SMS"
+  seçeneği ve "Uygulama ekle"deki container türü gizlenir.
+- [ ] Konfigürasyonda bu ayarlar varken Runner kaldırılırsa ayarlar **silinmez** ve doğrulama hata vermez. Arayüzde
+  "Bu servisler için DroidServer Runner gerekiyor" uyarısı çıkar; container servisleri durur, SMS diğer yollara düşer.
+  Runner yeniden kurulunca her şey kaldığı yerden devam eder.
+- [ ] Test: Runner yokken seçeneklerin görünmemesi, varken görünmesi; kaldırma sırasında ayarların korunması.
 
 **27.2 SMS**
 - [ ] Bugünkü SMS gönderme yolları (giriş kodu, script, otomasyon, uyarı) eklenti üzerinden çalışır. Eklenti yoksa
