@@ -65,8 +65,9 @@ onay kutuları güncel.
 | 25 | Video hizmeti: klasör yayını, hazır HLS, altyazı, kalınan yer | 21 | L |
 | 26 | İsteğe bağlı container arka ucu (Runner içinde) | 22, 27 | XL |
 | 27 | DroidServer Runner eklentisi: SMS ve container, iki sürüm aynı | 23 | L |
+| 28 | Kendi medya istemcimiz (müzik ve video; Rust + Compose) | 21, 25 | XL |
 
-Faz 21–27'nin sırası "Faz 21–27 sırası" bölümündedir: Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26.
+Faz 21–28'in sırası "Faz 21–27 sırası" bölümündedir: Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26 → 28.
 
 Faz 2 ve Faz 3 birbirinden bağımsızdır; Faz 1'den sonra paralel yürüyebilir.
 
@@ -1666,7 +1667,7 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
 
 - **Kullanıcı kararı (10 Aralık 2026):** Faz 23 (mağaza kaydı, paylaşım, geri bildirim, topluluk), container (Faz 26) ve
   Runner (Faz 27) işlerine başlamadan önce yapılır.
-- **Sıra (kullanıcı onayı, 10 Aralık 2026): Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26**
+- **Sıra (kullanıcı onayı, 10 Aralık 2026): Ara tur → 23 → 24 → 22 → 21 → 25 → 27 → 26 → 28**
   - **Ara tur:** önceki fazlardan yarım kalanlar (aşağıda).
   - **23:** kod gerektirmiyor ve en hızlı geri dönüşü olan iş. Faz 27'nin denemeleri (27.0) bu sırada yapılır.
   - **24:** salt okunur kip, yönetim yazma uçlarının listesine dayanıyor. 21, 22 ve 25 yeni uçlar ekleyeceği için
@@ -1675,6 +1676,7 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
   - **21 → 25:** ortak medya kitaplığı katmanı (klasör seçimi, izin, tarama, belirteçli erişim) Faz 21'de bir kez
     yazılır, video doğrudan kullanır.
   - **27 → 26:** container Runner'da çalışacağı için önce eklentinin protokolü ve SMS kısmı oturur.
+  - **28:** planın en sonunda; müzik (21) ve video (25) API'leri oturduktan sonra.
 
 ### Ara tur — yarım kalanlar (Faz 23'ten önce)
 - [x] **Play satın alma akışının cihazda denenmesi** (kapalı test hesabıyla). Faz 24 buna dayanıyor.
@@ -2156,6 +2158,26 @@ Bunlardan biri olumsuz çıkarsa Faz 27'nin tasarımı değişir.
   düşmesi, imzası farklı bir uygulamanın bağlanamaması.
 - Cihaz testi: Play ve GitHub sürümü + Runner ile SMS ve container; eklenti kaldırılınca düzgün hata; GitHub'dan
   güncellenen eski sürüm kullanıcısına açıklamanın gösterilmesi.
+
+## Faz 28 — Kendi medya istemcimiz (Rust + Compose)
+
+Amaç: DroidServer'ın müzik (Faz 21) ve video (Faz 25) hizmetleri için kendi istemci uygulamamızı yazmak. Şimdiye kadar
+hazır istemciler (Subsonic istemcileri, VLC, `hls.js`) ve kullanıcının kendi yazdıkları hedefleniyordu.
+
+**Karar (kullanıcı, 10 Aralık 2026):** planın en sonunda yapılır. Teknoloji: **Rust ve Compose**.
+
+**Taslak yaklaşım**
+- Ortak çekirdek Rust'ta: DroidServer API istemcisi (müzik ve video uçları, giriş, API anahtarı ve belirteçli adres),
+  önbellek ve çevrimdışı indirme, çalma kuyruğu, kalınan yerin eşitlenmesi.
+- Arayüz Compose ile. Rust çekirdeğe bir köprüyle bağlanır (örn. UniFFI).
+- Oynatma platformun oynatıcısıyla yapılır (Android'de Media3/ExoPlayer: Range ve HLS, altyazı). Dönüştürme yok,
+  sunucunun verdiği dosya ya da hazır HLS oynatılır.
+
+**Açık sorular**
+- "Compose" ile Jetpack Compose mu (yalnızca Android), yoksa Compose Multiplatform mu (Android, masaüstü, iOS) kastediliyor?
+- Rust çekirdeğinin kapsamı ne olacak: yalnızca API ve önbellek mi, oynatma mantığı da mı?
+- Dağıtım: Play ve GitHub sürümleri; lisans ve fiyat (ayrı uygulama mı, DroidServer'a dahil mi)?
+- Müzik ve video tek bir uygulamada mı olacak, iki ayrı uygulama mı?
 
 ## Açık sorular (karar verilmesi gerekenler)
 
