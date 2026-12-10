@@ -62,7 +62,7 @@ onay kutuları güncel.
 | 22 | Ortak servis tanımı (portlar, birimler, yaşam döngüsü) ve TCP/UDP desteği | 24 | XL |
 | 23 | Test geri bildirimi: mağaza kaydı, yeni ekran görüntüleri, paylaş, geri bildirim, Discussions | — | M |
 | 24 | Lisans modeli: Play'de deneme sonu salt okunur, otomatik başlatma kapalı | 23 | M |
-| 25 | Video hizmeti: klasör yayını, hazır HLS, altyazı, kalınan yer | 21 | L |
+| 25 | Video hizmeti: klasör yayını, hazır HLS, altyazı, kalınan yer, Kodi, DLNA (akıllı TV) | 21 | XL |
 | 26 | İsteğe bağlı container arka ucu (Runner içinde) | 22, 27 | XL |
 | 27 | DroidServer Runner eklentisi: SMS ve container, iki sürüm aynı | 23 | L |
 | 28 | Kendi medya istemcimiz (müzik ve video; Rust + Compose) | 21, 25 | XL |
@@ -2023,6 +2023,11 @@ yalnızca sunucu ve API yapılır.
 
 **25.3b Kodi**
 - [ ] Kodi videoları ağ sürücüsünden (21.0) okur. Hazır HLS (`.m3u8`) Kodi'nin `inputstream.adaptive` eklentisiyle oynar.
+- [ ] **Uzak ağdan da çalışır:** ağ sürücüsü ve Subsonic ucu HTTP(S) olduğu için Kodi, DroidServer'a ulaşılabilen her
+  yoldan bağlanır: yerel ağ, doğrudan erişim (HTTPS, port yönlendirme, DuckDNS) ya da tünel. Uzak ağda `davs://`
+  (HTTPS) kullanılır; parola düz HTTP üzerinden gönderilmez. Rehberde iki durum ayrı ayrı anlatılır.
+  *Dikkat:* Cloudflare'in hizmet koşulları ücretsiz tünel/CDN üzerinden yoğun video akışını sınırlayabilir. Video için
+  doğrudan erişim önerilir. Güncel koşullar yazmadan önce kontrol edilir.
 - [ ] Klasör düzeni Kodi'nin adlandırma kurallarıyla uyumlu tutulur ve belgelerde önerilir, örn.
   `Filmler/Film Adı (2020)/Film Adı (2020).mkv`, `Diziler/Dizi/Sezon 01/S01E01.mkv`. Kendi istemcimiz (Faz 28) de aynı
   düzeni kullanır.
@@ -2030,16 +2035,32 @@ yalnızca sunucu ve API yapılır.
   (kullanıcı kararı, 10 Aralık 2026). Bu yüzden Kodi eklentisi yazılmaz.
 
 **25.4 Belgeler**
-- [ ] "Kodi ile kullanım" rehberi (TR/EN): ağ sürücüsünü kaynak olarak ekleme, müzik için Subsonic eklentisi
-  (`plugin.audio.subsonic`, Faz 21), klasör düzeni.
+- [ ] "Kodi ile kullanım" rehberi (TR/EN): ağ sürücüsünü kaynak olarak ekleme (yerel ağ ve uzak ağ), müzik için
+  Subsonic eklentisi (`plugin.audio.subsonic`, Faz 21), klasör düzeni.
+- [ ] "Akıllı TV'de izleme (DLNA)" rehberi (TR/EN).
 - [ ] "Videoyu HLS'ye dönüştürme" rehberi (TR/EN): tek kaliteli ve çok kaliteli örnek ffmpeg komutları, altyazıyı
   HLS'ye ekleme, klasör düzeni, disk alanı uyarısı (dönüştürülmüş kopya ek yer kaplar). Uygulamanın yardım
   ekranında, README'de ve sitede yer alır.
 - [ ] API belgesi (OpenAPI ve SDK'lar) ve basit bir istemci örneği (`hls.js` ile web sayfası).
 
+**25.5 DLNA (akıllı TV'ler) — kullanıcı kararı, 10 Aralık 2026**
+Akıllı TV'ler ve çoğu medya oynatıcı yalnızca DLNA/UPnP konuşur. DroidServer bir DLNA medya sunucusu (UPnP
+MediaServer) olur; video ve müzik klasörleri TV'nin "kaynaklar" listesinde görünür.
+- [ ] Duyuru: SSDP (`239.255.255.250:1900`; `NOTIFY` ve `M-SEARCH` yanıtı). Android'de çoklu yayın kilidi
+  (`WifiManager.MulticastLock`; `AndroidNetwork.withMulticast` zaten var) ve Wi-Fi değişince yeniden duyuru.
+- [ ] Aygıt tanımı (XML), `ContentDirectory:1` (`Browse`, isteğe bağlı `Search`; DIDL-Lite) ve `ConnectionManager:1`
+  (SOAP). Dizin Faz 21.0'daki ortak medya kitaplığından gelir: klasör ağacı, müzikte sanatçı/albüm, kapaklar.
+- [ ] Akış: Range, DLNA başlıkları (`contentFeatures.dlna.org`, `transferMode.dlna.org`), dosya türüne göre DLNA
+  profili. Yan altyazılar için Samsung ve LG'nin başlıkları (`CaptionInfo.sec`). Dönüştürme yok: TV'nin çözemediği
+  biçimler oynamaz; belgelerde yazılır.
+- [ ] **Yalnızca yerel ağ:** DLNA tasarımı gereği yerel ağda çalışır, internete açılmaz. Protokolde kimlik doğrulama
+  yok; bu yüzden varsayılan kapalı, yalnızca seçilen klasörler paylaşılır ve güvenlik duvarının IP izin listesi
+  (örn. yalnızca TV'nin adresi) uygulanabilir. Uzaktan erişim için Kodi/WebDAV ve Subsonic kullanılır.
+- [ ] Ayar: `media.dlna { enabled, name, folders }`. Uygulamada ve panelde görünen sunucu adı.
+- [ ] Cihaz testi: Samsung/LG/Android TV, VLC (UPnP), Kodi (UPnP kaynağı); video, müzik, altyazı, ileri sarma.
+
 **Açık soru**
-- Akıllı TV'ler genelde yalnızca DLNA/UPnP konuşur. DroidServer'a bir DLNA sunucusu eklenecek mi? Ağda duyuru ve dizin
-  protokolü gerektirdiği için daha büyük bir iş; ayrıca değerlendirilir.
+- DLNA'da "oynatıcıya gönder" (DroidServer'ın TV'yi kumanda etmesi, `AVTransport`) ilk sürümde yok; istenirse sonra.
 
 **Kabul**
 - `:core:test`: Range ile akış, HLS dosyalarının MIME türleri ve göreli adresleri, `.srt`→`.vtt` dönüşümü, konumun
