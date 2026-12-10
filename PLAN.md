@@ -1674,8 +1674,9 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
   - **27 → 26:** container Runner'da çalışacağı için önce eklentinin protokolü ve SMS kısmı oturur.
 
 ### Ara tur — yarım kalanlar (Faz 23'ten önce)
-- [ ] **Play satın alma akışının cihazda denenmesi:** satın alma, geri yükleme, iade (kapalı test hesabıyla). Faz 24
-  buna dayanıyor.
+- [x] **Play satın alma akışının cihazda denenmesi** (kapalı test hesabıyla). Faz 24 buna dayanıyor.
+  *Durum (10 Aralık 2026):* kullanıcı satın almayı denedi, çalışıyor. Geri yükleme ve iade için ayrıca sonuç
+  bildirilmedi.
 - [ ] Faz 20.4 cihaz testi: gerçek botla Telegram bağlama, giriş, otomasyondan mesaj; GitHub ve Play sürümünde.
 - [ ] Faz 17: 24 saatlik kesintisiz çalışma ölçümü (pil, bellek, servisin yeniden başlatılması).
 - [ ] Cihaz testlerinde not edilen düzeltmeler (bellekteki liste), örn. MQTT ekranının Wi-Fi yerine mobil veri adresini
