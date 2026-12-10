@@ -1658,8 +1658,7 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
   Android'de çalışıp çalışmadığı, Go'nun DNS çözmesi, phantom process killer, ffmpeg. Bunun yerine kendi yazdığımız sürüm seçildi.
 - Genel TCP/UDP yönlendirmesi yok ve Subsonic'e gerekmiyor: Subsonic istemcileri HTTP(S) üzerinden bağlanır, yani mevcut erişim yolları
   (yerel ağ, doğrudan erişim, tünel) yeterli.
-- Bugün özellik bazlı lisans kilidi yok: Play'de 7 günlük deneme bitince bütün arayüz kilitleniyor, GitHub sürümünde
-  lisans yok.
+- Lisans: özellik bazlı kilit yok; Play'deki tek kural Faz 24'teki deneme sonu modelidir.
 
 **Kararlar (kullanıcı, 10 Aralık 2026)**
 - **Kaynak:** telefonun paylaşılan depolamasındaki müzik klasörü (örn. `/Music`). Dosyalar yerinde taranır, kopyalanmaz.
@@ -1671,8 +1670,8 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
   bağlantıları, şarkı sözleri, podcast, internet radyosu.
 - **Dönüştürme yok:** dosya olduğu gibi gönderilir. `maxBitRate`/`format` yok sayılır, ffmpeg bileşeni eklenmez.
 - **Dağıtım:** GitHub ve Play sürümünde.
-- **Lisans:** Play'de yalnızca satın alınca açılır, 7 günlük denemede kapalıdır. GitHub sürümünde açıktır. Bu, ilk
-  özellik bazlı kilit olacak.
+- **Lisans (10 Aralık 2026'da değişti):** ayrı bir kilit yok. Play'de 7 günlük denemede her şey gibi açıktır;
+  deneme bitince Faz 24'teki genel model geçerli olur. GitHub sürümünde lisans yok.
 
 **21.1 Konfigürasyon, izin ve tarama**
 - [ ] Konfigürasyon `music { enabled, folders: [{name, path}], scanSchedule, podcastFolder }`. Şema sürümü artırılır ve
@@ -1716,10 +1715,10 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
   `deletePodcastEpisode`, `getNewestPodcasts`. RSS ve bölümler iş kuyruğunda (`JobQueue`) indirilip
   `podcastFolder`'a yazılır.
 
-**21.6 Lisans kilidi**
-- [ ] Uygulama lisans durumunu sunucuya bildirir (Play: yalnızca `Owned`; GitHub: her zaman açık). Kapalıyken
-  `/rest/*` Subsonic hata kodu 60 (deneme süresi) döner, `ping` dahil. Arayüzde Müzik bölümü kilitli görünür ve satın almaya
-  yönlendirir; satın alınca yeniden deploy gerekmez.
+**21.6 Deneme sonu (Faz 24 ile)**
+- [ ] Özel bir kilit yok. Deneme satın alınmadan bitince sunucu ve müzik ucu çalışmaya devam eder. Müzik ayarları
+  (klasörler, Subsonic parolaları, radyo/podcast tanımları) uygulamada ve panelde salt okunur olur. İstemcilerin kendi
+  kullanıcı verileri (çalma listesi, yıldız, scrobble) yazılmaya devam eder.
 
 **21.7 Arayüz, panel, belgeler, mağaza**
 - [ ] Uygulamada ve web panelinde Müzik: klasörler, izin isteme, tarama durumu, kullanıcıların Subsonic parolası,
@@ -1738,9 +1737,9 @@ dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic
 
 **Kabul**
 - `:core:test`: tarama (ekleme/değişiklik/silme), token ve `apiKey` girişi, XML/JSON yanıtların biçimi (altın dosyalar),
-  Range ile akış, çalma listesi sahipliği, paylaşım süresi, lisans kilidi (hata 60).
+  Range ile akış, çalma listesi sahipliği, paylaşım süresi, deneme sonunda ayarların salt okunur olması.
 - Cihaz testi: Symfonium ve DSub ile gezme, akış, ileri sarma, kapak, çalma listesi, scrobble; GitHub ve Play
-  sürümünde (Play'de denemede kapalı, satın alınca açık).
+  sürümünde (Play'de deneme sırasında ve deneme bittikten sonra).
 
 ## Faz 22 — Ortak servis tanımı ve TCP/UDP desteği
 
@@ -1796,6 +1795,9 @@ platformuna genişler.
   `JAVA_TOOL_OPTIONS` ile verilir). Arayüzde ve belgelerde bunlar "sınır" değil "ipucu" diye anlatılır.
 - [ ] Bellek kullanımı süreç başına izlenir (`/proc/<pid>`). Belirlenen eşik aşılınca uyarı gider (`HealthMonitor`).
 
+**Kapsam dışı (kullanıcı kararı, 10 Aralık 2026):** .NET çalışma ortamı alınmayacak; Jellyfin ve Terraria
+(TShock) bu yüzden yok. Video için kendi hizmetimiz yazılacak (Faz 25).
+
 **22.5 Şablonlar ve Minecraft**
 - [ ] Servis şablonu: hazır bir tanım (çalışma ortamı, komut, portlar, birimler, sağlık denetimi), mevcut uygulama
   şablonlarına (`AppTemplate`) benzer.
@@ -1805,7 +1807,7 @@ platformuna genişler.
   araştırılır.
 
 **Açık sorular**
-- Lisans: Play'de bu özellik de yalnızca satın alınca mı açık olacak (Subsonic'teki gibi)?
+- ~~Lisans~~: cevaplandı (10 Aralık 2026). Ayrı bir kilit yok, Faz 24'teki genel model geçerli.
 - Telefonun arka plan süreçlerini öldürmesi (phantom process killer) uzun süre çalışan oyun sunucularını nasıl
   etkiliyor? Cihazda ölçülmeli.
 - Bileşenler (`ComponentConfig`) de aynı tanıma taşınacak mı, yoksa yalnızca uygulamalar mı?
@@ -1878,6 +1880,76 @@ veya hata yok: uygulama bütün cihazlarda ve SDK sürümlerinde sorunsuz çalı
 **Rapordaki diğer öneriler (bugünkü durum)**
 - Düzenli güncelleme: zaten yapılıyor. Sürüm notları özenli yazılmaya devam edecek.
 - Performans izleme: `PerformanceTest` var. 24 saatlik dayanıklılık ölçümü (Faz 17) henüz yapılmadı.
+
+## Faz 24 — Lisans modeli: deneme sonu salt okunur (Play)
+
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- Play sürümünde içerikte temel/gelişmiş ayrımı ya da özellik bazlı kilit yok. Kendi müzik ucumuz (Faz 21) ve
+  ileride eklenecekler dahil her şey 7 günlük denemede tam açık: düzenleme yapılabilir, otomatik başlatma açılabilir.
+- Deneme satın alınmadan bitince:
+  - Sunucu çalışmaya devam eder.
+  - Arayüz **salt okunur** olur: durum, loglar, metrikler ve ayarlar görünür, ama düzenleme, deploy ve kaydetme
+    kapalıdır. Her yerde satın alma çağrısı vardır. (Bugün arayüz tamamen satın alma ekranına kilitleniyor.)
+  - Web panelinden (`/_admin`) ve yönetim API'sinden yazma da kapanır; kilit buradan aşılamaz.
+  - **Otomatik başlatma kapanır:** cihaz yeniden başlarsa DroidServer kendiliğinden açılmaz.
+- Satın alınınca her şey hemen açılır; yeniden deploy gerekmez. GitHub sürümünde lisans yok.
+
+**24.1 Sunucu tarafı**
+- [ ] Uygulama lisans durumunu (`full` / `trial` / `readOnly`) çalışan sunucuya bildirir; deploy gerektirmez.
+- [ ] `readOnly` iken yönetim yazma uçları (konfigürasyon kaydetme, deploy, uygulama/bileşen yönetimi, kullanıcı ve şema
+  yönetimi, paketler ...) "tam sürüm gerekli" hatası döner (HTTP 402 ve açıklama). Okuma uçları çalışır.
+  Sunucunun son kullanıcılarına hizmet eden API (kayıtlar, giriş, dosyalar, müzik) etkilenmez.
+- [ ] Hangi uçların yönetim yazması sayılacağı tek bir listede tutulur ve testle korunur; yeni bir yönetim ucu
+  eklenince listede yoksa test başarısız olur.
+
+**24.2 Uygulama tarafı**
+- [ ] Satın alma ekranının tam kilidi kaldırılır; yerine salt okunur kip gelir. Kaydet/deploy düğmeleri ve
+  düzenleyiciler devre dışı kalır, üstte kalıcı bir "Tam sürümü satın al" şeridi görünür.
+- [ ] Deneme bitince otomatik başlatma (`BootReceiver`) kapanır ve ayarda kilitli görünür. Satın alınınca kullanıcının
+  önceki tercihi geri gelir.
+- [ ] Hızlı ayar, widget ve Tasker eylemleri (başlat/durdur) çalışmaya devam eder mi? Karar verilecek.
+- [ ] Web panelinde de aynı şerit ve devre dışı düzenleyiciler.
+
+**Kabul**
+- `:core:test`: `readOnly`'de yönetim yazma uçları 402, okuma ve son kullanıcı uçları çalışır; uç listesinin testi.
+- `:app:testPlayDebugUnitTest`: deneme bitince otomatik başlatmanın kapanması, satın alınınca geri gelmesi.
+- Cihaz testi (Play): deneme sırasında tam erişim; deneme bitince salt okunur arayüz ve panel; yeniden başlatmada
+  otomatik açılmama; satın alma ve geri yüklemeden sonra her şeyin açılması.
+
+## Faz 25 — Video hizmeti (taslak)
+
+Amaç: müzik hizmeti (Faz 21) gibi, kendi video hizmetimizi yazmak. Telefondaki video klasörleri (film, dizi, kişisel
+videolar) her yerden izlenebilsin. .NET kapsam dışı olduğu için Jellyfin çalıştırılmayacak.
+
+**Bağlam (10 Aralık 2026)**
+- Dosya alanlarında video akışı (Range) zaten var (`Media`, Faz 18). Faz 21'deki tarama, birimler ve klasör izni
+  altyapısı burada da kullanılabilir.
+
+**Açık sorular**
+- İstemci: hangi protokol ya da uygulama? Kendi web oynatıcımız mı, var olan bir istemci API'siyle uyumluluk mu
+  (örn. Jellyfin istemcileri), DLNA/UPnP mi?
+- Dönüştürme: müzikte olduğu gibi orijinal dosya mı gönderilecek? Videoda tarayıcı ve TV uyumluluğu için dönüştürme
+  (ffmpeg) çoğu zaman gerekir, ama telefonda ağır bir iş.
+- Meta veri: film ve dizi bilgisi ile kapak resimleri dış bir servisten mi alınacak (örn. TMDB; API anahtarı ve
+  gizlilik), yoksa yalnızca dosya adı ve klasör yapısı mı kullanılacak?
+- Altyazı (`.srt`/`.vtt`), kalınan yerden devam ve izlendi bilgisi.
+
+## Faz 26 — İsteğe bağlı container arka ucu (değerlendirme)
+
+**Karar (kullanıcı, 10 Aralık 2026):** Docker desteği ileride değerlendirilebilir, ama DroidServer Docker'a bağımlı
+olmayacak. Esas yol kendi süreç yönetimimiz (Faz 22'deki ortak servis tanımı). Container isteğe bağlı ikinci bir arka uç
+olur: kullanıcı ya uygulamayı doğrudan çalıştırır ya da container yönetir.
+
+**Değerlendirmede bakılacaklar**
+- Android'de root olmadan Docker motoru çalışmaz: çekirdek ad alanları ve cgroups uygulamalara kapalı. Olası yollar:
+  - proot tabanlı, root gerektirmeyen bir OCI imaj çalıştırıcısı: imaj katmanları açılır, süreç proot altında
+    çalışır. Yavaştır, bazı imajlar çalışmaz.
+  - Uzaktaki bir Docker sunucusunu (ev sunucusu, bilgisayar) Docker API'siyle yönetmek.
+  - Root'lu cihazlarda gerçek Docker/Podman.
+- Play: indirilen imajlar çalıştırılabilir kod sayılır ve Play'de yasak (Faz 19). Bu yüzden container arka ucu büyük
+  olasılıkla yalnızca GitHub sürümünde olur. Uzaktaki Docker sunucusunu yönetmek ise Play'de de mümkün olabilir.
+- Ortak servis tanımına `backend: native | container` ve `image` alanları; portlar, birimler, ortam ve sağlık denetimi
+  aynı kalır.
 
 ## Açık sorular (karar verilmesi gerekenler)
 
