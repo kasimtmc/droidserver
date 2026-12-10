@@ -1727,6 +1727,9 @@ Müzik (Faz 21) ve video (Faz 25) aynı altyapıyı kullanır; bir kez burada ya
   Dizin türüne özgü kısım (müzik etiketleri, video adı ve süresi) eklenti noktasıyla verilir.
 - [ ] Erişim: API anahtarı ve belirteçli herkese açık adres (belirteç yenilenebilir), aralıklı (Range) gönderim, ETag.
 - [ ] Faz 22'deki birimlerle (volumes) uyumlu: bir medya klasörü servislere de birim olarak bağlanabilir.
+- [ ] **Kodi uyumluluğu (kullanıcı kararı, 10 Aralık 2026):** ağ sürücüsüne (WebDAV, `WebDavConfig`) "medya
+  klasörleri (salt okunur)" seçeneği eklenir. Kodi bunları kaynak olarak ekler (`davs://...`): film ve dizi bilgilerini
+  kendisi bulur, yan `.srt` dosyalarını görür, aralıklı okumayla oynatır. Müzik klasörleri de aynı yolla eklenebilir.
 - [ ] Testler `core`'da sahte bir `MediaSource` ile; cihazda SAF ile Play ve GitHub sürümünde.
 
 **21.1 Konfigürasyon, izin ve tarama**
@@ -2018,11 +2021,25 @@ yalnızca sunucu ve API yapılır.
   Belirteçli herkese açık adreste istemcinin verdiği kimlikle tutulur. İzlendi bilgisi (örn. %90) ve "izlemeye devam et"
   listesi de verilir.
 
+**25.3b Kodi**
+- [ ] Kodi videoları ağ sürücüsünden (21.0) okur. Hazır HLS (`.m3u8`) Kodi'nin `inputstream.adaptive` eklentisiyle oynar.
+- [ ] Klasör düzeni Kodi'nin adlandırma kurallarıyla uyumlu tutulur ve belgelerde önerilir, örn.
+  `Filmler/Film Adı (2020)/Film Adı (2020).mkv`, `Diziler/Dizi/Sezon 01/S01E01.mkv`. Kendi istemcimiz (Faz 28) de aynı
+  düzeni kullanır.
+- Kalınan yer Kodi ile kendi istemcimiz arasında eşitlenmez: ikisi ayrı uygulama, her biri kendi kaydını tutar
+  (kullanıcı kararı, 10 Aralık 2026). Bu yüzden Kodi eklentisi yazılmaz.
+
 **25.4 Belgeler**
+- [ ] "Kodi ile kullanım" rehberi (TR/EN): ağ sürücüsünü kaynak olarak ekleme, müzik için Subsonic eklentisi
+  (`plugin.audio.subsonic`, Faz 21), klasör düzeni.
 - [ ] "Videoyu HLS'ye dönüştürme" rehberi (TR/EN): tek kaliteli ve çok kaliteli örnek ffmpeg komutları, altyazıyı
   HLS'ye ekleme, klasör düzeni, disk alanı uyarısı (dönüştürülmüş kopya ek yer kaplar). Uygulamanın yardım
   ekranında, README'de ve sitede yer alır.
 - [ ] API belgesi (OpenAPI ve SDK'lar) ve basit bir istemci örneği (`hls.js` ile web sayfası).
+
+**Açık soru**
+- Akıllı TV'ler genelde yalnızca DLNA/UPnP konuşur. DroidServer'a bir DLNA sunucusu eklenecek mi? Ağda duyuru ve dizin
+  protokolü gerektirdiği için daha büyük bir iş; ayrıca değerlendirilir.
 
 **Kabul**
 - `:core:test`: Range ile akış, HLS dosyalarının MIME türleri ve göreli adresleri, `.srt`→`.vtt` dönüşümü, konumun
@@ -2164,7 +2181,10 @@ Bunlardan biri olumsuz çıkarsa Faz 27'nin tasarımı değişir.
 Amaç: DroidServer'ın müzik (Faz 21) ve video (Faz 25) hizmetleri için kendi istemci uygulamamızı yazmak. Şimdiye kadar
 hazır istemciler (Subsonic istemcileri, VLC, `hls.js`) ve kullanıcının kendi yazdıkları hedefleniyordu.
 
-**Karar (kullanıcı, 10 Aralık 2026):** planın en sonunda yapılır. Teknoloji: **Rust ve Compose**.
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- Planın en sonunda yapılır. Teknoloji: **Rust ve Compose**.
+- **Tek uygulama:** müzik ve video aynı uygulamada, kendi "Kodi"miz gibi.
+- Kodi de desteklenir ama ayrı bir uygulama olarak (Faz 21.0 ve 25.3b). Kalınan yer Kodi ile eşitlenmez.
 
 **Taslak yaklaşım**
 - Ortak çekirdek Rust'ta: DroidServer API istemcisi (müzik ve video uçları, giriş, API anahtarı ve belirteçli adres),
@@ -2177,7 +2197,6 @@ hazır istemciler (Subsonic istemcileri, VLC, `hls.js`) ve kullanıcının kendi
 - "Compose" ile Jetpack Compose mu (yalnızca Android), yoksa Compose Multiplatform mu (Android, masaüstü, iOS) kastediliyor?
 - Rust çekirdeğinin kapsamı ne olacak: yalnızca API ve önbellek mi, oynatma mantığı da mı?
 - Dağıtım: Play ve GitHub sürümleri; lisans ve fiyat (ayrı uygulama mı, DroidServer'a dahil mi)?
-- Müzik ve video tek bir uygulamada mı olacak, iki ayrı uygulama mı?
 
 ## Açık sorular (karar verilmesi gerekenler)
 
