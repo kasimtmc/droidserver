@@ -932,8 +932,11 @@ oturtmasın), sonra panelin eksiklerini kapatma, sonra güvenlik, en son yeni ö
   `dataSync` süre sınırı ile açılışta ön plan servis kısıtları (targetSdk 35+) targetSdk 28'de uygulanmaz; `specialUse`'un
   süre sınırı yok. Sorun gidericiye eklendi: "Kısıtlı" pil ayarı (`isBackgroundRestricted`), bileşen varken Android 12+
   alt süreç kısıtı, sistemin servisi yeniden başlatması (Android 11+ `ApplicationExitInfo` nedeniyle).
-- [ ] Kesintisiz çalışma ölçümü: 24 saatlik çalışmada pil ve bellek; sağlık uyarılarına "servis yeniden başlatıldı"
+- [x] Kesintisiz çalışma ölçümü: 24 saatlik çalışmada pil ve bellek; sağlık uyarılarına "servis yeniden başlatıldı"
   olayı.
+  *Durum (10 Aralık 2026):* kullanıcının gözlemi: son sürümden beri cihazda sorunsuz ve aralıksız çalışıyor.
+  Cihaz yeniden başlatıldıktan sonra servisleri başlatıp çalışmaya devam ediyor. Ekran kilitliyken de arka planda
+  düzgün çalışıyor. Pil ve bellek için sayısal ölçüm alınmadı; kullanıcı gerekli görmedi.
   *Durum:* `AlertKind.RESTART` eklendi (START_STICKY ile yeniden başlatmada; çökme uyarısı varsa onun yerine gelmez),
   Loglar'a ve sorun gidericiye de düşer. Ölçüm cihaz testi f17b3'te (kullanıcı); f17b1-f17b2 yeni denetimler için.
 - [x] Hedef SDK güncellemesi ve lint uyarılarının (WakelockTimeout dahil) gözden geçirilmesi.
@@ -1678,7 +1681,10 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
   *Durum (10 Aralık 2026):* kullanıcı satın almayı ve geri yüklemeyi denedi, ikisi de çalışıyor. İade için
   sonuç bildirilmedi.
 - [ ] Faz 20.4 cihaz testi: gerçek botla Telegram bağlama, giriş, otomasyondan mesaj; GitHub ve Play sürümünde.
-- [ ] Faz 17: 24 saatlik kesintisiz çalışma ölçümü (pil, bellek, servisin yeniden başlatılması).
+- [x] Faz 17: 24 saatlik kesintisiz çalışma ölçümü (pil, bellek, servisin yeniden başlatılması).
+  *Durum (10 Aralık 2026):* kullanıcının gözlemi: son sürümden beri cihazda sorunsuz ve aralıksız çalışıyor.
+  Cihaz yeniden başlatıldıktan sonra servisleri başlatıp çalışmaya devam ediyor. Ekran kilitliyken de arka planda
+  düzgün çalışıyor. Pil ve bellek için sayısal ölçüm alınmadı; kullanıcı gerekli görmedi.
 - [ ] Cihaz testlerinde not edilen düzeltmeler (bellekteki liste), örn. MQTT ekranının Wi-Fi yerine mobil veri adresini
   göstermesi, dışa aktarma dosya adındaki tarihin UTC olması, panel haritası ve kayıtlardaki dosya bağlantısı, paket zip
   tarihleri.
