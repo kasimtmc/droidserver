@@ -1648,6 +1648,161 @@ mesajları Telegram'dan gider. GitHub ve Play sürümünde aynı; izin gerektirm
   kod, giriş kodu ve sınırlar, engellenen bot (403) → bağ düşer, aynı belirteç reddi, `ctx.telegram.send`.
 - Cihaz testi: gerçek botla bağlama ve giriş, GitHub ve Play sürümünde.
 
+## Faz 21 — Müzik sunucusu (Subsonic API)
+
+Amaç: telefondaki müzik kütüphanesini Subsonic istemcileriyle (DSub, Symfonium, Substreamer, Feishin ...) her yerden
+dinlemek. Ayrı bir süreç çalışmaz; Subsonic API'nin (1.16.1 + OpenSubsonic uzantıları) bir alt kümesi `core`'da yazılır.
+
+**Bağlam (10 Aralık 2026)**
+- Navidrome'un `linux-arm64` ikilisini Uygulamalar özelliğiyle (`apps`) çalıştırmak düşünüldü. Riskler: ikilinin
+  Android'de çalışıp çalışmadığı, Go'nun DNS çözmesi, phantom process killer, ffmpeg. Bunun yerine kendi yazdığımız sürüm seçildi.
+- Genel TCP/UDP yönlendirmesi yok ve Subsonic'e gerekmiyor: Subsonic istemcileri HTTP(S) üzerinden bağlanır, yani mevcut erişim yolları
+  (yerel ağ, doğrudan erişim, tünel) yeterli.
+- Bugün özellik bazlı lisans kilidi yok: Play'de 7 günlük deneme bitince bütün arayüz kilitleniyor, GitHub sürümünde
+  lisans yok.
+
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- **Kaynak:** telefonun paylaşılan depolamasındaki müzik klasörü (örn. `/Music`). Dosyalar yerinde taranır, kopyalanmaz.
+  Depolama izni gerekir.
+- **Giriş:** kullanıcı başına ayrı **Subsonic parolası**. Subsonic'in token girişi (`t = md5(parola + s)`) parolanın
+  kendisini ister, oysa DroidServer parolaları özetlenmiş (hash) saklıyor. Bu yüzden Subsonic parolası şifreli
+  saklanır, hesap parolasıyla aynı olamaz.
+- **Kapsam geniş:** tarama, gezme, akış, kapak, arama; çalma listeleri, yıldız/puan, scrobble, çalma kuyruğu; paylaşım
+  bağlantıları, şarkı sözleri, podcast, internet radyosu.
+- **Dönüştürme yok:** dosya olduğu gibi gönderilir. `maxBitRate`/`format` yok sayılır, ffmpeg bileşeni eklenmez.
+- **Dağıtım:** GitHub ve Play sürümünde.
+- **Lisans:** Play'de yalnızca satın alınca açılır, 7 günlük denemede kapalıdır. GitHub sürümünde açıktır. Bu, ilk
+  özellik bazlı kilit olacak.
+
+**21.1 Konfigürasyon, izin ve tarama**
+- [ ] Konfigürasyon `music { enabled, folders: [{name, path}], scanSchedule, podcastFolder }`. Şema sürümü artırılır ve
+  dönüştürücü eklenir. Doğrulama: klasör var mı ve okunabiliyor mu.
+- [ ] İzin: GitHub (targetSdk 28) `READ_EXTERNAL_STORAGE`, Play (targetSdk 36) `READ_MEDIA_AUDIO` (+ eski
+  sürümlerde `READ_EXTERNAL_STORAGE`).
+  *Dikkat:* `READ_MEDIA_AUDIO` ile ses dışındaki dosyalar (`cover.jpg`, `.lrc`) görünmeyebilir. Kapak ve şarkı
+  sözleri için yan dosya desteği Play'de cihazda doğrulanmalı.
+- [ ] Etiket okuma `core`'da bir arayüz (`TagReader`: başlık, sanatçı, albüm sanatçısı, albüm, parça/disk no, yıl,
+  tür, süre, bit hızı, gömülü kapak, gömülü söz). Uygulama `app`'te ya da saf Java kütüphanesiyle yapılır, bkz. açık sorular.
+- [ ] Dizin sistem koleksiyonlarında tutulur (`_music_artists`, `_music_albums`, `_music_songs`; kimlikler kararlı).
+  Artımlı tarama değişiklik zamanı ve boyuta göre yapılır; silinen dosya dizinden düşer. Zamanlı tarama, "Şimdi tara" ve
+  `startScan`/`getScanStatus` desteklenir.
+
+**21.2 Subsonic ucu ve giriş**
+- [ ] `/rest/{method}` ve `/rest/{method}.view`, GET ve POST (form). XML varsayılan, `f=json` desteklenir.
+  Hata kodları Subsonic'teki gibidir (10 eksik parametre, 40 yanlış kimlik, 50 yetki yok, 70 bulunamadı).
+- [ ] Kullanıcı başına Subsonic parolası (şifreli depoda), `u`+`t`+`s` ve `p` (`enc:` dahil). OpenSubsonic
+  `apiKey` uzantısı da desteklenir. Hatalı girişler mevcut deneme sınırına tabidir ve denetim kaydına yazılır.
+- [ ] `ping`, `getLicense`, `getOpenSubsonicExtensions`, `getUser`.
+
+**21.3 Gezme, arama, akış**
+- [ ] `getMusicFolders`, `getIndexes`, `getMusicDirectory`, `getArtists`, `getArtist`, `getAlbum`, `getSong`,
+  `getAlbumList2`, `getRandomSongs`, `getSongsByGenre`, `getGenres`, `search3`.
+- [ ] `stream` ve `download` aralık (Range) isteklerini destekler, dosya olduğu gibi gönderilir. `getCoverArt`
+  boyutlandırmayı mevcut `ImageResizer` ile yapar.
+
+**21.4 Kullanıcı verisi**
+- [ ] Çalma listeleri (`getPlaylists`, `getPlaylist`, `createPlaylist`, `updatePlaylist`, `deletePlaylist`; sahiplik ve
+  herkese açık liste).
+- [ ] `star`/`unstar`, `getStarred2`, `setRating`, `scrobble`, `getNowPlaying`, `savePlayQueue`/`getPlayQueue`.
+
+**21.5 Paylaşım, sözler, radyo, podcast**
+- [ ] Paylaşım: `getShares`, `createShare`, `updateShare`, `deleteShare`. Paylaşım bağlantısı girişsiz açılan bir
+  oynatıcı sayfasıdır; süre sonu ve sayaç tutulur.
+- [ ] Şarkı sözleri: `getLyrics` ve OpenSubsonic `getLyricsBySongId`. Kaynak gömülü söz ya da yan `.lrc` dosyasıdır
+  (zamanlı söz desteklenir).
+- [ ] İnternet radyosu: `getInternetRadioStations` ve ekleme/güncelleme/silme. Akış istemciye adres olarak verilir,
+  sunucu aktarmaz.
+- [ ] Podcast: `getPodcasts`, `createPodcastChannel`, `refreshPodcasts`, `downloadPodcastEpisode`,
+  `deletePodcastEpisode`, `getNewestPodcasts`. RSS ve bölümler iş kuyruğunda (`JobQueue`) indirilip
+  `podcastFolder`'a yazılır.
+
+**21.6 Lisans kilidi**
+- [ ] Uygulama lisans durumunu sunucuya bildirir (Play: yalnızca `Owned`; GitHub: her zaman açık). Kapalıyken
+  `/rest/*` Subsonic hata kodu 60 (deneme süresi) döner, `ping` dahil. Arayüzde Müzik bölümü kilitli görünür ve satın almaya
+  yönlendirir; satın alınca yeniden deploy gerekmez.
+
+**21.7 Arayüz, panel, belgeler, mağaza**
+- [ ] Uygulamada ve web panelinde Müzik: klasörler, izin isteme, tarama durumu, kullanıcıların Subsonic parolası,
+  bağlantı bilgisi (sunucu adresi, istemci önerileri).
+- [ ] README (TR/EN), gizlilik politikası (dizin telefonda kalır; podcast ve radyo dış adreslere bağlanır), yardım belgeleri.
+- [ ] Play: ses okuma izni beyanı ve gerekçesi, mağaza açıklaması.
+
+**Açık sorular**
+- Etiket okuma: `app`'te `MediaMetadataRetriever` mi (bağımlılık yok, ama söz, ReplayGain ve MusicBrainz kimliği
+  yok, yavaş), yoksa `core`'da saf Java bir kütüphane mi (örn. jaudiotagger; Android uyumluluğu ve boyutu
+  denenmeli)? Karar 21.1'in başında verilecek.
+  *Durum (10 Aralık 2026):* kullanıcı önce jaudiotagger'ın denenmesini istedi, sonra denemeyi bekletti. Şimdiye kadar
+  bulunanlar: en son sürüm 3.0.1 (Ekim 2021), jar 1,17 MB ve çalışma zamanı bağımlılığı yok. AWT/ImageIO yalnızca görsel
+  işleme sınıflarında kullanılıyor ve Android için `TagOptionSingleton.setAndroid(true)` var. JVM'de okuma, R8/lint ve
+  cihaz denemesi henüz yapılmadı.
+
+**Kabul**
+- `:core:test`: tarama (ekleme/değişiklik/silme), token ve `apiKey` girişi, XML/JSON yanıtların biçimi (altın dosyalar),
+  Range ile akış, çalma listesi sahipliği, paylaşım süresi, lisans kilidi (hata 60).
+- Cihaz testi: Symfonium ve DSub ile gezme, akış, ileri sarma, kapak, çalma listesi, scrobble; GitHub ve Play
+  sürümünde (Play'de denemede kapalı, satın alınca açık).
+
+## Faz 22 — TCP/UDP desteği (taslak)
+
+Amaç: kullanıcının uygulamaları ve bileşenleri HTTP dışındaki protokollerle de (ham TCP, UDP) dışarıya açılabilsin.
+
+**Bağlam (10 Aralık 2026)**
+- Uygulamalar (`apps`) bugün dışarıya yalnızca HTTP/WebSocket ile açılabiliyor (`AppProxy`, `/apps/<ad>`).
+  Kodda UDP (`DatagramSocket`) yok. Var olan TCP dinleyicileri yalnızca belirli işler için: MQTT aracısı ve
+  HTTPS ucu (`TlsProxy`).
+- Süreç yaşam döngüsü (`ProcessSupervisor`: başlatma, izleme, yeniden başlatma politikası, hazır olma denetimi) var.
+  Ama tek bir uygulamayı başlatıp durduran ya da yeniden başlatan bir uç yok. Bunun için `enabled` değiştirilip
+  yeniden deploy etmek gerekiyor.
+
+**Karar (kullanıcı, 10 Aralık 2026):** TCP/UDP desteği eklenecek. Kapsam henüz belirlenmedi.
+
+**Açık sorular**
+- Hangi süreçlerin portları açılacak: uygulamaların mı, bileşenlerin mi (örn. Postgres, Redis), yoksa ikisinin de mi?
+- Erişim yolu ne olacak: yerel ağ ve doğrudan erişim (port yönlendirme/UPnP) mı? Tünel (cloudflared) UDP taşımıyor.
+- Güvenlik: güvenlik duvarı ve IP izin listesi kurallarının bu portlara uygulanması, TCP için TLS sonlandırma.
+- Lisans: Play'de bir kilit gerekecek mi?
+- Uygulamaları başlatma, durdurma ve yeniden başlatma uçları bu faza dahil mi?
+
+## Faz 23 — Test geri bildirimi: mağaza kaydı, paylaşım, geri bildirim, topluluk
+
+Kaynak: Testers Community'nin ücretli test raporu (10 Aralık 2026, Play sürümü `com.plyg.droidserver`). Raporda çökme
+veya hata yok: uygulama bütün cihazlarda ve SDK sürümlerinde sorunsuz çalışmış. Öneriler pazarlama ve kullanıcı deneyimiyle ilgili.
+
+**Kararlar (kullanıcı, 10 Aralık 2026)**
+- **Topluluk:** GitHub Discussions açılacak (`kasimtmc/droidserver`).
+- **Geri bildirim:** uygulama içinden GitHub Issues'a yönlendirilecek.
+- **Ekran görüntüleri:** mağaza için yeni ekran görüntüleri hazırlanacak.
+
+**23.1 Mağaza kaydı (kod gerekmiyor; önce bu)**
+- [ ] Açıklama (TR/EN): şu an yaklaşık 1.650–1.730 karakter, Play'in sınırı 4.000. Aranan kelimeler metne doğal biçimde
+  eklenecek (örn. self-hosted, home server, backend, REST API, Firebase alternative, Home Assistant, WebDAV). Öne çıkan
+  faydalar kısa maddeler halinde yazılacak. Kısa açıklama ve başlık da gözden geçirilecek.
+- [ ] **Yeni ekran görüntüleri** (TR/EN): her birinde tek satırlık bir fayda yazısı olacak ve farklı kullanım örnekleri
+  gösterilecek (uygulama arka ucu ve API, ev otomasyonu ve MQTT, dosya/site barındırma, yerel YZ, web paneli, sihirbaz).
+  Bugünkü 6 görüntü (`fastlane/metadata/android/tr-TR/images/phoneScreenshots`) üzerinde yazı olmayan ham ekran
+  görüntüleri. Robolectric/Roborazzi ekran görüntüsü testleri (`ScreenshotTest`) temel alınabilir.
+
+**23.2 Ayarlar: paylaş, geri bildirim, topluluk**
+- [ ] **Uygulamayı paylaş:** `ACTION_SEND` ve kısa bir tanıtım cümlesi. Bağlantı Play sürümünde Play sayfası, GitHub
+  sürümünde GitHub sayfası.
+- [ ] **Geri bildirim gönder:** GitHub Issues'ta yeni konu açılır. Sürüm, yapı türü (GitHub/Play) ve Android sürümü
+  önceden doldurulur; kişisel bilgi eklenmez. Bağlantı şablonun alanlarını adresle doldurur:
+  `issues/new?template=bug.yml&version=…&build=…&android=…`.
+- [x] Depoda konu şablonları (10 Aralık 2026): `.github/ISSUE_TEMPLATE/bug.yml` ve `feature.yml` (TR/EN; alan kimlikleri
+  `version`, `build`, `android`), `config.yml` (boş konu kapalı; sorular Discussions Q&A'ya, fikirler Ideas'a gider).
+- [x] GitHub Discussions açıldı (10 Aralık 2026). Varsayılan kategoriler: Announcements, General, Ideas, Polls,
+  Q&A, Show and tell.
+- [ ] **Topluluk:** Discussions bağlantısı (Ayarlar, README ve site).
+
+**23.3 Uygulama içi ipuçları (sonraya; ayrıca tasarlanacak)**
+- [ ] Tanıtım ekranları zaten var (`OnboardingScreen`, ardından sihirbaz) ve yardım ekranı da var (`HelpDocs`), ama
+  test edenler fark etmemiş görünüyor. İlk deploy'dan sonra "sıradaki adım" kartları, ekranlarda kapatılabilir ipuçları
+  ve yardımın daha görünür olması düşünülecek.
+
+**Rapordaki diğer öneriler (bugünkü durum)**
+- Düzenli güncelleme: zaten yapılıyor. Sürüm notları özenli yazılmaya devam edecek.
+- Performans izleme: `PerformanceTest` var. 24 saatlik dayanıklılık ölçümü (Faz 17) henüz yapılmadı.
+
 ## Açık sorular (karar verilmesi gerekenler)
 
 1. Script dili: JavaScript (Rhino/QuickJS) mi, Lua (LuaJ) mi? Kullanıcı kitlesine göre JS daha tanıdık.

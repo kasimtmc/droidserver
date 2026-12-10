@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Soru sor / Ask a question
+    url: https://github.com/kasimtmc/droidserver/discussions/categories/q-a
+    about: Kurulum ve kullanım soruları için Discussions. / Setup and usage questions go to Discussions.
+  - name: Fikirler / Ideas
+    url: https://github.com/kasimtmc/droidserver/discussions/categories/ideas
+    about: Henüz olgunlaşmamış fikirleri toplulukla konuşun. / Discuss early ideas with the community.

@@ -1,0 +1,27 @@
+name: Öneri / Feature request
+description: Yeni bir özellik veya iyileştirme önerin. / Suggest a new feature or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Ne yapmak istiyorsunuz? / What are you trying to do?
+      description: Çözmek istediğiniz sorun veya ihtiyaç. / The problem or need behind the request.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Önerilen çözüm / Proposed solution
+  - type: input
+    id: version
+    attributes:
+      label: DroidServer sürümü / version
+      placeholder: "1.0.2"
+  - type: dropdown
+    id: build
+    attributes:
+      label: Kurulum / Installed from
+      options:
+        - Google Play
+        - GitHub

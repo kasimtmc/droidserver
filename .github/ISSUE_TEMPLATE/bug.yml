@@ -1,0 +1,51 @@
+name: Hata bildirimi / Bug report
+description: Bir şey beklendiği gibi çalışmıyor. / Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Lütfen parola, API anahtarı, token veya kişisel veri paylaşmayın.
+        Thanks! Please do not share passwords, API keys, tokens or personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Ne bekliyordunuz, ne oldu? / What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Adımlar / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: input
+    id: version
+    attributes:
+      label: DroidServer sürümü / version
+      placeholder: "1.0.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Kurulum / Installed from
+      options:
+        - Google Play
+        - GitHub
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android sürümü ve cihaz / Android version and device
+      placeholder: "Android 14, Pixel 7"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Loglar / Logs
+      description: Uygulamadaki Loglar ekranından ilgili satırlar (gizli bilgileri silin). / Relevant lines from the Logs screen (remove secrets).
+      render: text
